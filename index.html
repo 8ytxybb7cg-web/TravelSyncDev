@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Travel Sync Dev v16.04</title>
+  <title>Travel Sync Dev v16.05</title>
 
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F2F2F7">
@@ -22,11 +22,11 @@
             :root {
       --ios-bg: #F2F2F7;
       /* Visual: 提升通透度與色彩飽和度，模擬 iOS 18 玻璃感 */
-      --ios-card-bg: rgba(255, 255, 255, 0.60);
+      --ios-card-bg: rgba(255, 255, 255, 0.92);
       --ios-card-border: rgba(255, 255, 255, 0.4);
       --ios-primary: #007AFF;
       --glass-blur: blur(50px) saturate(180%);
-      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
       --hkg-navy: #353E53;
       --hkg-yellow: #E9EB4F;
       --hkg-red: #BF443B;
@@ -49,6 +49,13 @@
       -webkit-font-smoothing: antialiased;
       margin: 0;
       color: #000; overflow: hidden; user-select: none;
+      /* Prevent double-tap zoom on rapid taps (pinch zoom still allowed) */
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, input, select, textarea, label, [role="button"], .active-press, .day-tab, .flight-tab {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
         .bg-fixed-layer { 
@@ -81,7 +88,7 @@
     main {
         flex: 1;
         overflow-y: auto; -webkit-overflow-scrolling: touch;
-        padding-bottom: 120px; padding-top: 110px;
+        padding-bottom: 120px; padding-top: 128px;
         position: relative; z-index: 10;
     }
 
@@ -219,6 +226,29 @@
     }
     .ios-input-bar:focus { background: rgba(118, 118, 128, 0.2); outline: none; }
     
+
+    /* Header: light, airy trip summary (CURRENT TRIP + airport codes) */
+    .trip-header {
+      background: rgba(242, 242, 247, 0.82);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-bottom: 0.5px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+    }
+    .trip-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #8E8E93; text-transform: uppercase; }
+    .trip-codes { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: #111827; line-height: 1.05; }
+    .trip-plane { color: var(--ios-primary); font-size: 26px; vertical-align: -2px; }
+    .member-avatar-btn {
+      position: relative; width: 46px; height: 46px; border-radius: 9999px;
+      background: #fff; color: #6B7280; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); border: 1px solid rgba(15, 23, 42, 0.05);
+      font-size: 22px; flex-shrink: 0;
+    }
+    .member-badge {
+      position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+      border-radius: 9999px; background: #FF3B30; color: #fff; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; border: 2px solid #F2F2F7;
+    }
     .hkg-header { background: var(--hkg-navy); color: white; }
     .hkg-yellow-text { color: var(--hkg-yellow); }
     .hkg-footer { background: var(--hkg-red); color: white; }
@@ -447,33 +477,36 @@
         <img src="./Osaka.jpg" alt="Background">
         <div class="bg-overlay"></div>
     </div>
-                <header @click="scrollToTop" class="cursor-pointer fixed top-0 left-0 right-0 z-50 pt-10 pb-4 px-6 flex justify-between items-end bg-gradient-to-b from-white/30 to-white/5 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.2)] transition-all duration-300 active-press">
-
-            <div class="flex flex-col justify-end h-full py-1 flex-1 min-w-0 mr-2">
-         <div class="flex items-center gap-1.5 mb-0">
-             <div class="w-2 h-2 rounded-full transition-all duration-300"
-                  :class="{'bg-[#34C759]': syncState === 'synced', 'bg-[#FFCC00] animate-pulse': syncState === 'syncing', 'bg-[#FF3B30]': syncState === 'error', 'bg-gray-400': syncState === 'offline'}"></div>
-             <span class="text-xs font-bold text-gray-400 font-mono leading-none">{{ syncStatusText }}</span>
+                <header @click="scrollToTop" class="trip-header cursor-pointer fixed top-0 left-0 right-0 z-50 pt-10 pb-3 px-6 flex justify-between items-end transition-all duration-300">
+            <div class="flex flex-col justify-end h-full py-1 flex-1 min-w-0 mr-3">
+         <div class="flex items-center gap-2 mb-1">
+             <span class="trip-eyebrow">{{ t('currentTrip') }}</span>
+             <span class="flex items-center gap-1">
+               <span class="w-2 h-2 rounded-full transition-all duration-300"
+                  :class="{'bg-[#34C759]': syncState === 'synced', 'bg-[#FFCC00] animate-pulse': syncState === 'syncing', 'bg-[#FF3B30]': syncState === 'error', 'bg-gray-400': syncState === 'offline'}"></span>
+               <span class="text-[10px] font-bold text-gray-400 leading-none">{{ syncStatusText }}</span>
+             </span>
          </div>
-       
-         <div class="w-full overflow-hidden" @click="titleModalOpen = true">
-             <h1 ref="titleRef" 
-                 class="font-bold text-black tracking-tight whitespace-nowrap overflow-hidden w-full leading-tight transition-all duration-100 origin-left"
-                 style="display: block;">
-               <span v-if="(settings.route || '').startsWith('=')" v-html="(settings.route || '').substring(1)"></span>
+         <div class="w-full overflow-hidden" @click.stop="titleModalOpen = true">
+             <h1 ref="titleRef" class="trip-codes whitespace-nowrap overflow-hidden w-full" style="display: block;">
+               <template v-if="headerRouteCodes">
+                 <span>{{ headerRouteCodes.from }}</span>
+                 <i class="ph-bold ph-airplane-tilt trip-plane mx-1"></i>
+                 <span>{{ headerRouteCodes.to }}</span>
+               </template>
                <span v-else>{{ settings.route || t('tripRoute') }}</span>
              </h1>
          </div>
-
-         <span class="font-medium text-gray-500 font-mono tracking-normal text-[10px] opacity-80 leading-none mt-0.5 block">
-            {{ headerDateRange }}
+         <span class="font-medium text-gray-500 tracking-normal text-[11px] leading-none mt-1 block">
+            {{ headerDateRange }}<span class="text-gray-300 mx-1">·</span><span class="font-mono text-[9px] text-gray-400">{{ appVersion }}</span>
          </span>
       </div>
-
-            <div class="flex flex-col items-end gap-0.5 pb-0.5 flex-shrink-0">
-         <span class="text-[10px] font-bold text-gray-400 tracking-widest leading-none">TRAVEL SYNC</span>
-         <span class="text-[9px] font-mono text-gray-400 leading-none mb-1">{{ appVersion }}</span>
-         <button @click="toggleLang" class="text-[10px] font-bold bg-gray-200/80 text-gray-600 px-2 py-0.5 rounded-md hover:bg-gray-300 transition-colors">
+            <div class="flex flex-col items-center gap-2 pb-0.5 flex-shrink-0">
+         <button @click.stop="openMemberModal" class="member-avatar-btn" :aria-label="t('manageMembers')">
+            <i class="ph-fill ph-users"></i>
+            <span v-if="members.length" class="member-badge">{{ members.length }}</span>
+         </button>
+         <button @click.stop="toggleLang" class="text-[10px] font-bold bg-white/80 text-gray-600 px-2 py-0.5 rounded-md shadow-sm hover:bg-white transition-colors">
             {{ lang === 'zh' ? 'EN' : '繁' }}
          </button>
       </div>
@@ -1721,7 +1754,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.04-dev');
+        const appVersion = ref('v16.05-dev');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const isInitialized = ref(false);
@@ -1852,7 +1885,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 if (!el) return;
                 
                 // Start from max size
-                let size = 26; 
+                let size = 34; 
                 el.style.fontSize = size + 'px';
                 
                 // Shrink until fits or hits min size (12px)
@@ -1882,6 +1915,16 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             return: { id:'return', code:'CX401', title:'Cathay Pacific', fromCode:'TPE', fromTerminal:'1', toCode:'HKG', toTerminal:'1', depTime:'16:00', arrTime:'17:50', status:'Scheduled', gate:'--', liveLink:'' }
         });
         const displayedFlight = computed(() => flights[currentFlightView.value]);
+        watch([() => flights.outbound?.fromCode, () => flights.outbound?.toCode], fitTitle);
+        // Header airport codes: outbound flight first, then parse route text
+        const headerRouteCodes = computed(() => {
+            const clean = (v) => (v || '').toString().trim().toUpperCase();
+            const from = clean(flights.outbound?.fromCode), to = clean(flights.outbound?.toCode);
+            if (from && to) return { from, to };
+            const codes = (settings.route || '').toUpperCase().match(/[A-Z]{3}/g);
+            if (codes && codes.length >= 2) return { from: codes[0], to: codes[1] };
+            return null;
+        });
 
         // Rate & Weather Data
         const rateDisplayMode = ref(Number(localStorage.getItem('rate_mode') || 0));
@@ -1940,7 +1983,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 'show': { zh: '顯示', en: 'Show' }, 'hide': { zh: '隱藏', en: 'Hide' }, 'homeDataCard': { zh: '首頁資訊卡片', en: 'Home Info Card' },
                 'prepListHeader': { zh: '準備清單', en: 'Preparation List' }, 'quickAddPlaceholder': { zh: '快速新增項目...', en: 'Quick add item...' },
                 'add': { zh: '新增', en: 'Add' }, 'title': { zh: '標題', en: 'Title' }, 'notes': { zh: '備註', en: 'Notes' }, 'details': { zh: '詳細內容...', en: 'Details...' },
-                'editItem': { zh: '編輯項目', en: 'Edit Item' }, 'tripRoute': { zh: '旅程路線', en: 'Trip Route' },
+                'editItem': { zh: '編輯項目', en: 'Edit Item' }, 'tripRoute': { zh: '旅程路線', en: 'Trip Route' }, 'currentTrip': { zh: '目前旅程', en: 'Current Trip' },
                 'outbound': { zh: '去程', en: 'Outbound' }, 'return': { zh: '回程', en: 'Return' }, 'gate': { zh: '閘口', en: 'GATE' }, 'terminal': { zh: ' ', en: ' ' },
                 'estDep': { zh: '預計起飛', en: 'Est. Dep' }, 'estArr': { zh: '預計抵達', en: 'Est. Arr' }, 'economy': { zh: '經濟艙', en: 'Economy' },
                 'rate': { zh: '即時匯率', en: 'Live Rate' }, 'feeIncluded': { zh: '含3%手續費', en: '3% Fee Incl.' },
@@ -3190,7 +3233,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             introVisible, introFading, introProgress, introText, introStep,
             swipeContainer, swipeContentVisual, visualSwipeStyle, bounceClass,
             appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
-            settings, editingSettings, saveSettings, cancelSettings, headerDateRange, 
+            settings, editingSettings, saveSettings, cancelSettings, headerDateRange, headerRouteCodes, 
             dayList, getDayHeader, itinerary, preTripNotes, shoppingList, expenses, totalExpense, expensesBreakdown, infoList,
             currentFlightView, isFlightMinimized, displayedFlight, openFlightModal, flightModalOpen, newFlight, saveFlight, syncModalToView,
             rateDisplayMode, toggleRateOrder, displayedRate, quickEstAmount, quickEstInput, quickEstResult, formatQuickEst, unformatQuickEst, captureQuickEstFocus, clearQuickEstOnRateCardBg, lastRateUpdateLabel, weather, weatherIconClass,
