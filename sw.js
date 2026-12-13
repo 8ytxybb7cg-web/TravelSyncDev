@@ -1,71 +1,82 @@
-const CACHE_NAME = 'travel-sync-v14.02-sw-v1';
+// TravelSyncDev service worker v16.04-dev
+// Strategy:
+// - index.html / navigations: network-first (never stuck on an old version),
+//   falling back to cache only when offline.
+// - Same-origin static assets + pinned CDN libraries: stale-while-revalidate.
+// - Supabase / API requests: never cached (private trip data must stay fresh
+//   and must not be stored in the browser cache).
+const CACHE_NAME = 'travel-sync-dev-v16.04-sw-v2';
 const ASSETS_TO_CACHE = [
-  './',
   './index.html',
-  './IMG_1641.jpeg',
-  // External Libraries used in v14.02
-  'https://cdn.tailwindcss.com',
-  'https://unpkg.com/vue@3/dist/vue.global.js',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-  'https://unpkg.com/@phosphor-icons/web',
-  'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js'
+  './manifest.json',
+  './Osaka.jpg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  'https://cdn.tailwindcss.com/3.4.1',
+  'https://unpkg.com/vue@3.4.21/dist/vue.global.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7',
+  'https://unpkg.com/@phosphor-icons/web@2.0.3',
+  'https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js'
 ];
 
-// Install: Cache core assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      // Use addAll with error handling for CDN reliability
-      return Promise.all(
-        ASSETS_TO_CACHE.map(url => {
-          return cache.add(url).catch(err => console.warn('SW: Failed to cache ' + url, err));
-        })
-      );
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.all(
+        ASSETS_TO_CACHE.map((url) => cache.add(url).catch((err) => console.warn('SW: failed to cache ' + url, err)))
+      ))
+      .then(() => self.skipWaiting())
   );
-  // Do not skipWaiting automatically in v14.02 as per strategy
 });
 
-// Activate: Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keyList) => {
-      return Promise.all(keyList.map((key) => {
-        if (key !== CACHE_NAME) {
-          return caches.delete(key);
-        }
-      }));
-    })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Stale-While-Revalidate (GET only)
 self.addEventListener('fetch', (event) => {
-  // 1. Pass through non-GET requests (Supabase writes, etc.)
-  if (event.request.method !== 'GET') {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  // Never cache Supabase data/API or other live APIs.
+  if (url.hostname.endsWith('.supabase.co') ||
+      url.hostname === 'open.er-api.com' ||
+      url.hostname.endsWith('.open-meteo.com')) {
     return;
   }
 
-  // 2. Handle GET requests
-  event.respondWith(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.match(event.request).then((cachedResponse) => {
-        const fetchPromise = fetch(event.request)
-          .then((networkResponse) => {
-            // Only cache valid responses (basic check)
-            if (networkResponse && networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          })
-          .catch(() => {
-            // Network failed. If no cache, and it's a navigation, maybe return index.html?
-            // For now, just return undefined (browser shows error) or the cached response if available.
-          });
+  const isNavigation = req.mode === 'navigate' ||
+    url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
 
-        // Return cached response immediately if available (Stale), otherwise wait for network
-        return cachedResponse || fetchPromise;
-      });
+  if (isNavigation) {
+    // Network-first so a new deploy is picked up immediately.
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Static assets / pinned CDN: stale-while-revalidate.
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(req);
+      const network = fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        })
+        .catch(() => cached);
+      return cached || network;
     })
   );
 });

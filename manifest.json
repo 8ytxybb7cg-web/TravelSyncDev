@@ -1,11 +1,11 @@
 {
-  "name": "Travel Sync v14.02",
-  "short_name": "TravelSync",
+  "name": "Travel Sync Dev v16.04",
+  "short_name": "TravelSyncDev",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F2F2F7",
   "theme_color": "#007AFF",
-  "description": "Personal Travel Planner & Expense Tracker",
+  "description": "TravelSyncDev (development) - Personal Travel Planner & Expense Tracker",
   "icons": [
     {
       "src": "./icons/icon-192.png",

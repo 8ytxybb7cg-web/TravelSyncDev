@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="robots" content="noindex, nofollow">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <title>Travel Sync v16.01</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Travel Sync Dev v16.04</title>
 
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F2F2F7">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta property="og:image" content="https://8ytxybb7cg-web.github.io/TravelSyncDev/icons/icon-192.png">
 
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.1"></script>
 
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <script src="https://unpkg.com/vue@3.4.21/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 
   <style>
             :root {
@@ -444,7 +444,7 @@
     </div>
 
     <div class="bg-fixed-layer">
-        <img src="./IMG_1641.jpeg" alt="Background">
+        <img src="./Osaka.jpg" alt="Background">
         <div class="bg-overlay"></div>
     </div>
                 <header @click="scrollToTop" class="cursor-pointer fixed top-0 left-0 right-0 z-50 pt-10 pb-4 px-6 flex justify-between items-end bg-gradient-to-b from-white/30 to-white/5 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.2)] transition-all duration-300 active-press">
@@ -943,7 +943,7 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
                     <div v-if="!isAiLoading" class="flex flex-col items-center">
                         <i class="ph ph-coffee text-4xl mb-4 text-gray-300"></i>
                         <p class="text-sm font-bold text-gray-400 mb-6">今日無行程，享受自由</p>
-                        <button v-if="!hasAiGenerated" @click="triggerColdStart" class="ai-capsule no-line !m-0 !text-[#007AFF] !border-[#007AFF]/30">
+                        <button @click="triggerColdStart" class="ai-capsule no-line !m-0 !text-[#007AFF] !border-[#007AFF]/30">
                             <i class="ph-fill ph-sparkle ai-sparkle"></i> AI 智能生成行程
                         </button>
                     </div>
@@ -1514,6 +1514,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             <div v-if="adminLoginOpen" class="modal-backdrop" @click.self="adminLoginOpen=false">
         <div class="ios-modal-container" style="max-width: 320px;">
             <div class="ios-modal-header">Admin Login</div>
+                <div class="text-xs text-gray-400 text-center px-4">{{ lang === 'zh' ? '首次登入會設定此裝置嘅 Admin 密碼' : 'First login sets the admin password on this device' }}</div>
             <div class="ios-modal-body space-y-3">
                 <input v-model="adminCreds.u" class="ios-input" placeholder="Username" autocapitalize="off">
                 <input v-model="adminCreds.p" type="password" class="ios-input" placeholder="Password">
@@ -1553,6 +1554,10 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                       <div v-if="isAiLoading" class="py-10 text-center flex flex-col items-center gap-3">
                         <i class="ph-bold ph-spinner animate-spin text-3xl text-[#007AFF]"></i>
                         <span class="text-xs font-bold text-gray-400">正在搜尋附近好去處...</span>
+                     </div>
+                     <div v-else-if="aiNotice" class="py-8 text-center space-y-2">
+                        <i class="ph ph-sparkle text-3xl text-gray-300"></i>
+                        <p class="text-sm font-bold text-gray-500 leading-relaxed px-4">{{ aiNotice }}</p>
                      </div>
                      <div v-else class="space-y-3">
                         <div v-for="(sugg, i) in aiSuggestions" :key="i" class="ai-suggestion-card relative group hover:bg-white/50 transition-colors p-4 border border-blue-100/50">
@@ -1705,13 +1710,18 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
 
     // Supabase Config
     const SUPABASE_URL = 'https://myrhatzdypiwwgmmfbuw.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15cmhhdHpkeXBpd3dnbW1mYnV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU1MTM4NzUsImV4cCI6MjA4MTA4OTg3NX0.s6w2f3pKovuFYkR09bLvPBVJUa6b3Uw2gIXrlw9teb8';
+    const SUPABASE_KEY = 'sb_publishable_bnnah-2fsCaQnKZDoKNJQw_NuYQVvKi';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // TravelSyncDev uses its OWN tables/bucket so dev changes never touch the
+    // production TravelSync data. See SETUP.md to create them in Supabase.
+    const DEV_CONFIG_TABLE = 'dev_app_config';
+    const DEV_DATA_TABLE = 'dev_private_trip_data';
+    const DEV_BUCKET = 'dev-uploads';
 
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v260213-16.01');
+        const appVersion = ref('v16.04-dev');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const isInitialized = ref(false);
@@ -1755,84 +1765,50 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             const toMins = (s) => { const [h,m]=s.split(':').map(Number); return h*60+m; };
             return toMins(t2) - toMins(t1);
         };
-        // Edge Function Callers (PWA Fix: Added Headers to prevent caching)
-        const callEdgeFunction = async (funcName, body) => {
-            const { data, error } = await supabaseClient.functions.invoke(funcName, { 
-                body,
-                headers: { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' } 
-            });
-            if (error) throw error;
-            return data;
+        // --- AI interface (reserved, NOT enabled) ---
+        // AI is intentionally not connected yet (cost control). The buttons
+        // stay in the UI and show a clear "not enabled" notice instead of
+        // calling any API or pretending to fail.
+        // To enable later: implement these two methods to call a Supabase
+        // Edge Function (e.g. supabaseClient.functions.invoke('generate-itinerary'))
+        // that holds the provider API key server-side. Never put an AI API
+        // key in this frontend file: anyone can read it from page source.
+        // Expected returns:
+        //   generateItinerary({ destination, days }) -> { itinerary: [[{time,title,note,address}], ...] }
+        //   suggestGapFill({ destination, gapHours, prevItem, nextItem }) -> [{time,title,note,address}]
+        const aiProvider = {
+            enabled: false,
+            async generateItinerary(_params) { throw new Error('AI_NOT_ENABLED'); },
+            async suggestGapFill(_params) { throw new Error('AI_NOT_ENABLED'); }
         };
-
-        // 1. Cold Start Logic
-        const triggerColdStart = async () => {
-            if(!tripId.value) return;
-            isAiLoading.value = true;
-            try {
-                // Determine destination from settings or first flight
-                const dest = settings.weatherLoc ||
-                (flights.outbound ? flights.outbound.toCode : 'Japan');
-                const result = await callEdgeFunction('generate-itinerary', { 
-                    destination: dest, 
-                    days: 3 // Default as per requirement
-                });
-                if (Array.isArray(result)) {
-                    // Cold start fills the first few days
-                    result.forEach(item => {
-                         // Default logic from previous turn: handleAddAiSuggestion (inline simplified)
-                         const dayIdx = item.dayIndex || 0;
-                         if(dayIdx < itinerary.length) {
-                             handleAddAiSuggestion(item, dayIdx, itinerary);
-                         }
-                    });
-                    hasAiGenerated.value = true;
-                    saveAll();
-                    showToast('行程已自動生成！');
-                }
-            } catch (e) {
-                console.error(e);
-                showToast('AI 生成失敗，請稍後再試');
-            } finally {
-                isAiLoading.value = false;
-            }
-        };
-
-        // 2. Gap Filling Logic
-        const triggerGapFill = async (prevItem, nextItem) => {
-            isAiLoading.value = true;
+        const aiNotice = ref('');
+        const showAiNotEnabled = () => {
+            aiNotice.value = lang.value === 'zh'
+                ? 'AI 功能預留，尚未啟用。之後接好先會用到，唔會而家扣錢或者生成行程。'
+                : 'AI is reserved but not enabled yet. Nothing will be generated or charged for now.';
             aiSuggestions.value = [];
+            isAiLoading.value = false;
             aiModalOpen.value = true;
-            try {
-                const dest = settings.weatherLoc ||
-                'Local';
-                const suggestions = await callEdgeFunction('suggest-gap-fill', {
-                    destination: dest,
-                    startTime: prevItem.time,
-                    endTime: nextItem.time,
-                    context: {
-                        previous: prevItem.title,
-                        next: nextItem.title,
-                        address: prevItem.address
-                    }
-                });
-                if(Array.isArray(suggestions)) {
-                    aiSuggestions.value = suggestions;
-                }
-            } catch (e) {
-                 showToast('無法取得建議');
-                 aiModalOpen.value = false;
-            } finally {
-                isAiLoading.value = false;
-            }
+        };
+
+        // 1. Cold Start (reserved)
+        const triggerColdStart = async () => {
+            if (!aiProvider.enabled) { showAiNotEnabled(); return; }
+            // Future implementation goes here via aiProvider.generateItinerary(...)
+        };
+
+        // 2. Gap Filling (reserved)
+        const triggerGapFill = async (_prevItem, _nextItem) => {
+            if (!aiProvider.enabled) { showAiNotEnabled(); return; }
+            // Future implementation goes here via aiProvider.suggestGapFill(...)
         };
 
         // 3. Insert Payload Handler
         const handleAddAiSuggestion = (suggestion, dayIdx, currentItinerary) => {
              const sanitizeTime = (timeStr) => {
                 if(!timeStr) return "12:00";
-                const [hrs, mins] = timeStr.split(':');
-                return `${hrs.padStart(2, '0')}:${mins.padStart(2, '0')}`;
+                const [hrs = '12', mins = '00'] = String(timeStr).split(':');
+                return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
              };
              const newEntry = {
                 ...suggestion,
@@ -2015,14 +1991,16 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     synced: '已同步',
     saving: '儲存中...',
     loading: '載入中...',
-    error: '錯誤'
+    error: '同步失敗',
+    setup: '未建表'
   };
 
   const en = {
     synced: 'Synced',
     saving: 'Saving...',
     loading: 'Loading...',
-    error: 'Error'
+    error: 'Sync failed',
+    setup: 'Setup needed'
   };
 
   const map = lang.value === 'zh' ? zh : en;
@@ -2427,9 +2405,9 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             if (!file) return null;
             const fileName = `${Date.now()}_${Math.floor(Math.random()*1000)}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
             try {
-                const { error } = await supabaseClient.storage.from('uploads').upload(fileName, file);
+                const { error } = await supabaseClient.storage.from(DEV_BUCKET).upload(fileName, file);
                 if (error) throw error;
-                const { data } = supabaseClient.storage.from('uploads').getPublicUrl(fileName);
+                const { data } = supabaseClient.storage.from(DEV_BUCKET).getPublicUrl(fileName);
                 return data.publicUrl;
             } catch (e) {
                 console.error(e);
@@ -2761,8 +2739,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 const oldItem = preTripNotes.value.find(x => x.id === itemToSave.id);
                 if (oldItem) {
                     const oldImgs = oldItem.images || (oldItem.imageURL ? [oldItem.imageURL] : []);
-                    const deleted = oldImgs.filter(url => url && !finalImages.includes(url) && url.includes('/uploads/'));
-                    if (deleted.length > 0) supabaseClient.storage.from('uploads').remove(deleted.map(u => u.split('/uploads/')[1]));
+                    const deleted = oldImgs.filter(url => url && !finalImages.includes(url) && url.includes('/' + DEV_BUCKET + '/'));
+                    if (deleted.length > 0) supabaseClient.storage.from(DEV_BUCKET).remove(deleted.map(u => u.split('/' + DEV_BUCKET + '/')[1]));
                 }
             }
 
@@ -2779,8 +2757,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             const item = preTripNotes.value.find(x => x.id === id);
             const imgs = item.images || (item.imageURL ? [item.imageURL] : []);
             for (const url of imgs) {
-                if (url && url.includes('/uploads/')) {
-                    try { await supabaseClient.storage.from('uploads').remove([url.split('/uploads/')[1]]); } catch (e) {}
+                if (url && url.includes('/' + DEV_BUCKET + '/')) {
+                    try { await supabaseClient.storage.from(DEV_BUCKET).remove([url.split('/' + DEV_BUCKET + '/')[1]]); } catch (e) {}
                 }
             }
             preTripNotes.value = preTripNotes.value.filter(x=>x.id!==id);
@@ -2818,8 +2796,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 const oldItem = shoppingList.value.find(x => x.id === itemToSave.id);
                 if (oldItem) {
                     const oldImgs = oldItem.images || (oldItem.imageURL ? [oldItem.imageURL] : []);
-                    const deleted = oldImgs.filter(url => url && !finalImages.includes(url) && url.includes('/uploads/'));
-                    if (deleted.length > 0) supabaseClient.storage.from('uploads').remove(deleted.map(u => u.split('/uploads/')[1]));
+                    const deleted = oldImgs.filter(url => url && !finalImages.includes(url) && url.includes('/' + DEV_BUCKET + '/'));
+                    if (deleted.length > 0) supabaseClient.storage.from(DEV_BUCKET).remove(deleted.map(u => u.split('/' + DEV_BUCKET + '/')[1]));
                 }
             }
 
@@ -2836,8 +2814,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             const item = shoppingList.value.find(x => x.id === id);
             const imgs = item.images || (item.imageURL ? [item.imageURL] : []);
             for (const url of imgs) {
-                if (url && url.includes('/uploads/')) {
-                    try { await supabaseClient.storage.from('uploads').remove([url.split('/uploads/')[1]]); } catch (e) {}
+                if (url && url.includes('/' + DEV_BUCKET + '/')) {
+                    try { await supabaseClient.storage.from(DEV_BUCKET).remove([url.split('/' + DEV_BUCKET + '/')[1]]); } catch (e) {}
                 }
             }
                         shoppingList.value = shoppingList.value.filter(x=>x.id!==id);
@@ -2953,44 +2931,75 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
 
         // Admin Logic
-        function attemptAdminLogin() {
-            if (adminCreds.u === 'admin' && adminCreds.p === '1234') {
-                isAdminLoggedIn.value = true; adminLoginOpen.value = false;
-                newTripIdInput.value = tripId.value; adminEditOpen.value = true;
-                adminCreds.u = ''; adminCreds.p = '';
-            } else { alert('Access Denied'); }
+        // No hardcoded credentials. First login on a device sets the admin
+        // username/password; only a SHA-256 hash is kept in localStorage.
+        // This is a convenience lock only, not real security: clearing site
+        // data resets it, and real protection must come from Supabase RLS/Auth.
+        const ADMIN_HASH_KEY = 'travelsync_dev_admin_hash';
+        async function hashAdminCreds(u, p) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u + ':' + p));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        async function attemptAdminLogin() {
+            if (!adminCreds.u || !adminCreds.p) { alert(lang.value === 'zh' ? '請輸入用戶名同密碼' : 'Enter username and password'); return; }
+            const hash = await hashAdminCreds(adminCreds.u, adminCreds.p);
+            const stored = localStorage.getItem(ADMIN_HASH_KEY);
+            if (!stored) {
+                localStorage.setItem(ADMIN_HASH_KEY, hash);
+                showToast(lang.value === 'zh' ? '已設定此裝置嘅 Admin 密碼' : 'Admin password set on this device');
+            } else if (hash !== stored) {
+                alert('Access Denied'); return;
+            }
+            isAdminLoggedIn.value = true; adminLoginOpen.value = false;
+            newTripIdInput.value = tripId.value; adminEditOpen.value = true;
+            adminCreds.u = ''; adminCreds.p = '';
         }
                 async function saveActiveTripId() {
             if (!newTripIdInput.value) return;
-            const { error } = await supabaseClient.from('app_config').update({ active_trip_id: newTripIdInput.value }).eq('id', 1);
+            const { error } = await supabaseClient.from(DEV_CONFIG_TABLE).update({ active_trip_id: newTripIdInput.value }).eq('id', 1);
             if (!error) { 
                 tripId.value = newTripIdInput.value; 
                 adminEditOpen.value = false;
                 showToast('Trip ID Updated');
             } 
-            else { alert('Update Failed');
+            else { console.error(error); alert(lang.value === 'zh' ? '更新失敗：Dev 資料表可能未建立（見 SETUP.md）' : 'Update failed: dev tables may not be set up (see SETUP.md)');
             }
         }
 
         // --- 12. Persistence & Init ---
+        const setupHint = () => lang.value === 'zh'
+            ? 'Dev 資料表未建立：請跟 repo 入面 SETUP.md 喺 Supabase SQL Editor run 一次建表 SQL。'
+            : 'Dev tables are not set up yet: run the SQL in SETUP.md in the Supabase SQL Editor.';
         async function initApp() {
             syncState.value = 'loading';
             try {
-                const { data, error } = await supabaseClient.from('app_config').select('active_trip_id').eq('id', 1).single();
-                if (error || !data?.active_trip_id) throw new Error('Config Error');
+                const { data, error } = await supabaseClient.from(DEV_CONFIG_TABLE).select('active_trip_id').eq('id', 1).single();
+                if (error || !data?.active_trip_id) {
+                    console.error('Dev config load failed', error);
+                    syncState.value = 'setup';
+                    alert(setupHint());
+                    return;
+                }
                 tripId.value = data.active_trip_id;
                 await fetchCloud();
             } catch (e) {
                 console.error(e);
-                syncState.value = 'error'; 
+                syncState.value = 'setup';
+                alert(setupHint());
             }
         }
 
         async function fetchCloud() {
             if (!tripId.value) return;
             try {
-                const { data } = await supabaseClient.from('private_trip_data').select('content').eq('id', tripId.value).single();
-                if(data?.content) {
+                const { data, error } = await supabaseClient.from(DEV_DATA_TABLE).select('content').eq('id', tripId.value).single();
+                if (error && error.code !== 'PGRST116') { // PGRST116 = no row yet (new trip)
+                    console.error('Dev data load failed', error);
+                    syncState.value = 'setup';
+                    alert(setupHint());
+                    return;
+                }
+                if (data?.content) {
                     const c = data.content;
                     if(c.settings) { Object.assign(settings, c.settings); Object.assign(editingSettings, settings); }
                     if(c.itinerary) c.itinerary.forEach((d,i) => itinerary[i] = d || []);
@@ -3003,15 +3012,22 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                     if(c.members) members.value = c.members;
                 }
                 syncState.value = 'synced'; isInitialized.value = true;
-            } catch { syncState.value = 'error'; }
+            } catch (e) { console.error(e); syncState.value = 'error'; }
         }
-        
+
         async function saveAll() {
-            if(!isInitialized.value || !tripId.value) return;
+            if(!isInitialized.value || !tripId.value) return false;
             syncState.value = 'saving';
             const payload = { settings, itinerary, preTripNotes: preTripNotes.value, shoppingList: shoppingList.value, expenses: expenses.value, infoList: infoList.value, flights, members: members.value };
-            await supabaseClient.from('private_trip_data').upsert({ id: tripId.value, content: payload, updated_at: new Date() });
-            setTimeout(() => syncState.value = 'synced', 800);
+            const { error } = await supabaseClient.from(DEV_DATA_TABLE).upsert({ id: tripId.value, content: payload, updated_at: new Date().toISOString() });
+            if (error) {
+                console.error('Save failed', error);
+                syncState.value = 'error';
+                showToast(lang.value === 'zh' ? '同步失敗，資料未儲存' : 'Sync failed, not saved');
+                return false;
+            }
+            syncState.value = 'synced';
+            return true;
         }
 
         async function fetchRate() {
@@ -3193,7 +3209,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             isAdminLoggedIn, adminLoginOpen, adminEditOpen, adminCreds, attemptAdminLogin, saveActiveTripId, newTripIdInput, goToPrepInput,
             navPillModalOpen, newNavAddress, navPillLabel, navPillIcon, handlePillDown, handlePillUp, handlePillLeave, saveNavAddress,
             // AI Feature Exports
-            aiModalOpen, isAiLoading, aiSuggestions, hasAiGenerated, 
+            aiModalOpen, aiNotice, isAiLoading, aiSuggestions, hasAiGenerated, 
             triggerColdStart, triggerGapFill, acceptAiSuggestion, calculateGap,
             getDeterministicColor, // [Patch] Export helper
             titleRef, titleModalOpen, // Export for Header
