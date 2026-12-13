@@ -1,11 +1,11 @@
-// TravelSyncDev service worker v16.05-dev
+// TravelSyncDev service worker v16.06-dev
 // Strategy:
 // - index.html / navigations: network-first (never stuck on an old version),
 //   falling back to cache only when offline.
 // - Same-origin static assets + pinned CDN libraries: stale-while-revalidate.
 // - Supabase / API requests: never cached (private trip data must stay fresh
 //   and must not be stored in the browser cache).
-const CACHE_NAME = 'travel-sync-dev-v16.05-sw-v3';
+const CACHE_NAME = 'travel-sync-dev-v16.06-sw-v3';
 const ASSETS_TO_CACHE = [
   './index.html',
   './manifest.json',
