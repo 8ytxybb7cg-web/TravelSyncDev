@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Travel Sync Dev v16.06 · Test Layout</title>
+  <title>Travel Sync Dev v16.06</title>
 
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F2F2F7">
@@ -417,25 +417,17 @@
         50% { box-shadow: 0 8px 25px rgba(0,0,0,0.4); transform: translateX(-50%) scale(1.03); }
     }
 
-
-    /* ===== test.html layout (screenshot style) + blur background ===== */
-    .bg-fixed-layer img { filter: blur(18px) saturate(140%); transform: scale(1.15); }
-    .bg-overlay { background: rgba(242,242,247,0.74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-    main { padding-top: 158px; }
-    .ios-card { background: rgba(255,255,255,0.84); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border: 1px solid rgba(255,255,255,0.7); border-radius: 28px; box-shadow: 0 10px 30px rgba(60,70,110,0.08); }
-    .ios-list-item { background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.7); box-shadow: 0 4px 14px rgba(60,70,110,0.05); }
-    .test-header { background: linear-gradient(to bottom, rgba(248,248,250,0.88), rgba(248,248,250,0.55)); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 1px 0 rgba(0,0,0,0.04); }
-    .member-btn { position: relative; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.9); border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 6px 18px rgba(60,70,110,0.10); display:flex; align-items:center; justify-content:center; color:#6b7280; font-size:26px; }
-    .member-badge { position:absolute; top:-4px; right:-4px; min-width:22px; height:22px; padding:0 5px; border-radius:999px; background:#FF3B30; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
-    .iphone-dock { max-width:none; border-radius:24px 24px 0 0; background:rgba(255,255,255,0.88); padding:10px 18px calc(env(safe-area-inset-bottom) + 10px); box-shadow:0 -6px 24px rgba(60,70,110,0.08); border:none; border-top:1px solid rgba(0,0,0,0.05); }
-    .event-row { display:flex; align-items:stretch; gap:12px; background:rgba(255,255,255,0.85); border:1px solid rgba(255,255,255,0.8); border-radius:18px; padding:12px 14px; box-shadow:0 3px 10px rgba(60,70,110,0.04); }
-    .event-bar { width:5px; border-radius:999px; border-right-width:5px; border-right-style:solid; flex-shrink:0; }
+  
+    .coedit-bar{position:fixed;left:12px;right:12px;bottom:96px;z-index:80;background:rgba(20,20,25,.92);color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:12px}
+    .coedit-bar button{background:#fff;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;margin-left:6px}
+    .viewer-mode main button,.viewer-mode main input,.viewer-mode main select,.viewer-mode main textarea{pointer-events:none!important;opacity:.75}
+    .viewer-mode .floating-add-btn{display:none!important}
   </style>
 
 </head>
 
 <body>
-  <div id="app">
+  <div id="app" :class="{'viewer-mode': coedit.role==='viewer'}">
     <div v-if="introVisible" class="intro-layer" :class="{ 'fade-out': introFading }">
         <div class="sketch-box">
             <div class="sketch-text">
@@ -467,26 +459,35 @@
         <img src="./Osaka.jpg" alt="Background">
         <div class="bg-overlay"></div>
     </div>
-                <header @click="scrollToTop" class="test-header cursor-pointer fixed top-0 left-0 right-0 z-50 px-6 pb-4 flex justify-between items-start transition-all duration-300" style="padding-top: calc(env(safe-area-inset-top) + 18px)">
-      <div class="flex flex-col min-w-0 mr-3">
-        <div class="flex items-center gap-2">
-          <span class="text-[13px] font-bold tracking-[0.14em] text-gray-500 uppercase">{{ lang === 'zh' ? '目前旅程' : 'Current Trip' }}</span>
-          <span class="w-2 h-2 rounded-full" :class="{'bg-[#34C759]': syncState === 'synced', 'bg-[#FFCC00] animate-pulse': syncState === 'syncing', 'bg-[#FF3B30]': syncState === 'error', 'bg-gray-400': syncState === 'offline'}"></span>
-          <span class="text-[10px] font-bold text-gray-400 font-mono">{{ syncStatusText }}</span>
-        </div>
-        <div @click.stop="titleModalOpen = true" class="flex items-center gap-3 mt-1">
-          <span class="text-[40px] leading-none font-extrabold tracking-tight text-slate-900">{{ flights.outbound.fromCode || 'HKG' }}</span>
-          <i class="ph-bold ph-airplane-tilt text-[34px] text-[#2f7bff]"></i>
-          <span class="text-[40px] leading-none font-extrabold tracking-tight text-slate-900">{{ flights.outbound.toCode || '' }}</span>
-        </div>
-        <span class="text-[11px] font-medium text-gray-500 font-mono mt-1.5">{{ headerDateRange }}<span v-if="settings.route"> · {{ settings.route }}</span> · {{ appVersion }}</span>
+                <header @click="scrollToTop" class="cursor-pointer fixed top-0 left-0 right-0 z-50 pt-10 pb-4 px-6 flex justify-between items-end bg-gradient-to-b from-white/30 to-white/5 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.2)] transition-all duration-300 active-press">
+
+            <div class="flex flex-col justify-end h-full py-1 flex-1 min-w-0 mr-2">
+         <div class="flex items-center gap-1.5 mb-0">
+             <div class="w-2 h-2 rounded-full transition-all duration-300"
+                  :class="{'bg-[#34C759]': syncState === 'synced', 'bg-[#FFCC00] animate-pulse': syncState === 'syncing', 'bg-[#FF3B30]': syncState === 'error', 'bg-gray-400': syncState === 'offline'}"></div>
+             <span class="text-xs font-bold text-gray-400 font-mono leading-none">{{ syncStatusText }}</span>
+         </div>
+       
+         <div class="w-full overflow-hidden" @click="titleModalOpen = true">
+             <h1 ref="titleRef" 
+                 class="font-bold text-black tracking-tight whitespace-nowrap overflow-hidden w-full leading-tight transition-all duration-100 origin-left"
+                 style="display: block;">
+               <span v-if="(settings.route || '').startsWith('=')" v-html="(settings.route || '').substring(1)"></span>
+               <span v-else>{{ settings.route || t('tripRoute') }}</span>
+             </h1>
+         </div>
+
+         <span class="font-medium text-gray-500 font-mono tracking-normal text-[10px] opacity-80 leading-none mt-0.5 block">
+            {{ headerDateRange }}
+         </span>
       </div>
-      <div class="flex flex-col items-center gap-2 flex-shrink-0 pt-1">
-        <button @click.stop="openMemberModal" class="member-btn active-press" :aria-label="t('manageMembers')">
-          <i class="ph-fill ph-users"></i>
-          <span class="member-badge">{{ members.length }}</span>
-        </button>
-        <button @click.stop="toggleLang" class="text-[10px] font-bold bg-gray-200/80 text-gray-600 px-2 py-0.5 rounded-md">{{ lang === 'zh' ? 'EN' : '繁' }}</button>
+
+            <div class="flex flex-col items-end gap-0.5 pb-0.5 flex-shrink-0">
+         <span class="text-[10px] font-bold text-gray-400 tracking-widest leading-none">TRAVEL SYNC</span>
+         <span class="text-[9px] font-mono text-gray-400 leading-none mb-1">{{ appVersion }}</span>
+         <button @click="toggleLang" class="text-[10px] font-bold bg-gray-200/80 text-gray-600 px-2 py-0.5 rounded-md hover:bg-gray-300 transition-colors">
+            {{ lang === 'zh' ? 'EN' : '繁' }}
+         </button>
       </div>
     </header>
 
@@ -691,10 +692,10 @@ rounded-full
 
                 <section>
             <div class="flex items-center justify-between mb-3 px-1">
-                 <h2 class="text-[22px] font-extrabold text-slate-900 flex items-center gap-2">
-                    <i class="ph-fill ph-calendar-check text-[#2f7bff]"></i> {{ t('itinerary') }}
+                 <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="ph-fill ph-calendar-check text-blue-500"></i> {{ t('itinerary') }}
                  </h2>
-                <button @click="selectDay(currentTripDayIndex !== -1 ? currentTripDayIndex : 0); currentTab='行程'; openItineraryModal(null)" class="text-[#2f7bff] text-[15px] font-semibold px-2 py-1">{{ lang === 'zh' ? '+ 新增行程' : '+ Add Event' }}</button>
+                <button @click="currentTab='行程'; selectDay(currentTripDayIndex !== -1 ? currentTripDayIndex : 0)" class="text-blue-500 text-xs font-bold uppercase tracking-wide hover:bg-blue-50 px-2 py-1 rounded-lg">{{ t('viewAll') }}</button>
             </div>
 
             <div v-if="currentTripDayIndex !== -1" class="ios-card p-4 flex flex-col gap-3 cursor-pointer hover:bg-white/40 transition-colors"
@@ -702,21 +703,13 @@ rounded-full
                  <div class="flex justify-between items-center border-b border-gray-200/50 pb-2">
                     <div class="flex flex-col">
                         <span class="text-[10px] font-bold text-gray-400 uppercase">TODAY (DAY {{ currentTripDayIndex + 1 }})</span>
-                        <span class="font-extrabold text-slate-900 text-[19px]">{{ getDayHeader(currentTripDayIndex) }}</span>
+                        <span class="font-bold text-slate-800 text-sm">{{ getDayHeader(currentTripDayIndex) }}</span>
                     </div>
-                    <span class="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full font-medium">{{ itinerary[currentTripDayIndex]?.length || 0 }} {{ lang === 'zh' ? '項' : 'items' }}</span>
+                    <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{{ itinerary[currentTripDayIndex]?.length || 0 }}</span>
                  </div>
                                   <div class="flex flex-col gap-2 pr-1" :class="{'max-h-[200px] overflow-y-auto': (itinerary[currentTripDayIndex]?.length || 0) > 5}">
-                    <div v-for="item in itinerary[currentTripDayIndex]" :key="item.id" class="event-row">
-                        <div class="w-[52px] flex-shrink-0 text-center border-r border-gray-200/80 pr-3 flex flex-col justify-center">
-                          <span class="text-[10px] font-bold text-gray-400 uppercase">{{ item.time && parseInt(item.time) >= 12 ? 'PM' : 'AM' }}</span>
-                          <span class="text-[15px] font-extrabold text-slate-800 leading-tight">{{ item.time || '--:--' }}</span>
-                        </div>
-                        <div class="flex-1 min-w-0 flex flex-col justify-center">
-                          <div class="font-bold text-slate-800 truncate">{{ item.title }}</div>
-                          <div v-if="item.address" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5"><i class="ph ph-map-pin"></i>{{ item.address }}</div>
-                        </div>
-                        <div class="event-bar" :class="item.colorClass || getDeterministicColor(item.id)"></div>
+                    <div v-for="item in itinerary[currentTripDayIndex]" :key="item.id" class="text-sm border-l-2 border-blue-500 pl-2 py-0.5">
+                        <div class="font-bold text-slate-800 truncate">{{ item.time }} {{ item.title }}</div>
                     </div>
                     <div v-if="(!itinerary[currentTripDayIndex] || itinerary[currentTripDayIndex].length===0)" class="text-xs text-gray-400 italic">{{ t('noItems') }}</div>
                  </div>
@@ -726,26 +719,19 @@ rounded-full
             <div v-else class="flex overflow-x-auto gap-3 pb-4 no-scrollbar -mx-5 px-5 snap-x">
                 <div v-for="(dayItems, idx) in itinerary" :key="idx" 
                      @click="selectDay(idx); currentTab='行程'"
-                     class="snap-center shrink-0 w-[86vw] max-w-[330px] ios-card p-5 flex flex-col gap-3 h-full cursor-pointer">
+                     class="snap-center shrink-0 w-[240px] ios-card p-4 flex flex-col gap-3 h-full cursor-pointer hover:bg-white/40 transition-colors">
                      <div class="flex justify-between items-center border-b border-gray-200/50 pb-2">
                         <div class="flex flex-col">
                             <span class="text-[10px] font-bold text-gray-400 uppercase">DAY {{ idx + 1 }}</span>
-                            <span class="font-extrabold text-slate-900 text-[19px]">{{ getDayHeader(idx) }}</span>
+                            <span class="font-bold text-slate-800 text-sm">{{ getDayHeader(idx) }}</span>
                         </div>
-                                           <span class="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full font-medium">{{ dayItems.length }} {{ lang === 'zh' ? '項' : 'items' }}</span>
+                                           <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{{ dayItems.length }}</span>
                   </div>
                     <div class="flex flex-col gap-2 pr-1" :class="{'max-h-[150px] overflow-y-auto': dayItems.length > 5}">
                                            
-  <div v-for="item in dayItems" :key="item.id" class="event-row">
-                        <div class="w-[52px] flex-shrink-0 text-center border-r border-gray-200/80 pr-3 flex flex-col justify-center">
-                          <span class="text-[10px] font-bold text-gray-400 uppercase">{{ item.time && parseInt(item.time) >= 12 ? 'PM' : 'AM' }}</span>
-                          <span class="text-[15px] font-extrabold text-slate-800 leading-tight">{{ item.time || '--:--' }}</span>
-                        </div>
-                        <div class="flex-1 min-w-0 flex flex-col justify-center">
-                          <div class="font-bold text-slate-800 truncate">{{ item.title }}</div>
-                          <div v-if="item.address" class="text-xs text-gray-500 truncate flex items-center gap-1 mt-0.5"><i class="ph ph-map-pin"></i>{{ item.address }}</div>
-                        </div>
-                        <div class="event-bar" :class="item.colorClass || getDeterministicColor(item.id)"></div>
+  <div v-for="item in dayItems" :key="item.id" class="text-sm border-l-2 pl-2 py-0.5" :class="getDeterministicColor(item.id)">
+
+                        <div class="font-bold text-slate-800 truncate">{{ item.time }} {{ item.title }}</div>
                     </div>
                         <div v-if="dayItems.length===0" class="text-xs text-gray-400 italic">{{ t('noItems') }}</div>
                      </div>
@@ -777,16 +763,18 @@ rounded-full
 
                                         <div class="ios-card p-5 relative group cursor-pointer" @click="currentTab='購物'; scrollToTop()">
             <div class="flex justify-between items-center mb-2">
-                <h2 class="text-[22px] font-extrabold text-slate-900 flex items-center gap-2"><i class="ph-fill ph-shopping-bag text-pink-500"></i> {{ t('shopping') }}</h2>
-                <button @click.stop="openShoppingModal()" class="w-10 h-10 rounded-full bg-pink-100 text-pink-500 flex items-center justify-center text-lg active-press"><i class="ph-bold ph-plus"></i></button>
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2"><i class="ph-fill ph-shopping-bag text-pink-500"></i> {{ t('shopping') }}</h2>
+                <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{{ shoppingList.filter(i=>!i.isDone).length }}</span>
             </div>
-             <ul v-if="shoppingList.length > 0" class="space-y-2.5 mt-3" :class="{'max-h-[260px] overflow-y-auto': shoppingList.length > 5}">
-                 <li v-for="item in shoppingList" :key="item.id"
-                     class="event-row !items-center">
-                      <button @click.stop="item.isDone = !item.isDone; saveAll()" class="flex-shrink-0">
-                        <i class="text-[24px]" :class="item.isDone ? 'ph-fill ph-check-circle text-green-500' : 'ph-bold ph-circle text-gray-300'"></i>
-                      </button>
-                      <span class="font-semibold text-[16px] truncate" :class="{'task-done': item.isDone, 'text-slate-800': !item.isDone}">{{ item.name }}</span>
+             <ul v-if="shoppingList.filter(i=>!i.isDone).length > 0" class="space-y-2 mt-2 pr-1" :class="{'max-h-[200px] overflow-y-auto': shoppingList.filter(i=>!i.isDone).length > 5}">
+                 <li v-for="item in shoppingList.filter(i=>!i.isDone)" :key="item.id" 
+                     @click.stop="jumpToShoppingItem(item.id)"
+                     class="text-xs text-slate-700 border-b border-gray-100 pb-1 last:border-0 flex justify-between items-center hover:bg-black/5 rounded px-1 -mx-1 transition-colors">
+                      <div class="flex items-center gap-2 overflow-hidden">
+                        <i class="ph-fill ph-circle text-sm text-gray-300"></i>
+                        <span class="font-bold truncate">{{ item.name }}</span>
+                      </div>
+                      <i class="ph-bold ph-caret-right text-[10px] opacity-30"></i>
                  </li>
              </ul>
 
@@ -1264,9 +1252,37 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
           <div class="text-[9px] font-mono mt-0.5">Build {{ appVersion }}</div>
        </div>
 
+
+    <div v-if="coedit.status!=='ready'" class="coedit-bar">
+      <b>共編測試</b> · {{ coedit.message }}
+    </div>
+    <div v-else class="coedit-bar">
+      <b>{{ coedit.name }}</b> · {{ coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇' }}
+      · 版本 {{ coedit.version }}<span v-if="coedit.updatedBy"> · 最後由 {{ coedit.updatedBy }} 改</span>
+      <button v-if="coedit.role==='owner'" @click="coeditPanelOpen=!coeditPanelOpen">管理連結</button>
+      <button @click="reloadCoedit">重新載入</button>
+      <div v-if="coeditPanelOpen && coedit.role==='owner'" class="mt-2 space-y-2">
+        <div class="flex gap-1"><input v-model="newLinkName" placeholder="朋友名" class="flex-1 rounded px-2 py-1 text-black">
+        <button @click="createCoeditLink('editor')">新編輯連結</button><button @click="createCoeditLink('viewer')">新只睇連結</button></div>
+        <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">複製</button></div>
+        <div v-for="l in coedit.links" :key="l.id" class="flex justify-between gap-2">
+          <span>{{ l.name }} · {{ l.role }}<span v-if="l.revoked"> · 已停用</span></span>
+          <button v-if="!l.revoked" @click="revokeCoeditLink(l)">停用</button>
+        </div>
+        <div class="opacity-80">最近紀錄：<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ a.actor_name }} {{ a.action }}<span v-if="i<4">；</span></span></div>
+      </div>
+    </div>
+    <div v-if="coedit.conflict" class="modal-backdrop" style="z-index:120">
+      <div class="ios-modal-container p-5 space-y-3">
+        <div class="font-bold text-lg">有人啱啱改咗，冇覆蓋到</div>
+        <p class="text-sm text-gray-600">雲端已係版本 {{ coedit.conflict.version }}，最後由 {{ coedit.conflict.updated_by || '其他人' }} 修改。你今次修改未儲存。</p>
+        <button class="btn-ios-primary w-full" @click="resolveConflictReload">載入最新版（放棄我今次修改）</button>
+        <button class="btn-ios-cancel w-full" @click="resolveConflictKeep">保留我嘅版本並覆蓋雲端</button>
+      </div>
+    </div>
     </main>
 
-    <nav class="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
+    <nav class="fixed bottom-6 left-0 right-0 z-50 px-4 pointer-events-none">
             <div class="iphone-dock pointer-events-auto">
         <button v-for="tab in ['首頁','行程','記帳','購物','設定']" :key="tab"
  @click="currentTab=tab" class="group flex flex-col items-center justify-center flex-1 transition-all text-gray-400" :class="{'!text-[#007AFF]': currentTab===tab}">
@@ -1745,9 +1761,15 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.06-test');
+        const appVersion = ref('v16.07-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
+        const coedit = reactive({status:'loading',message:'檢查邀請連結…',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
+        const coeditPanelOpen = ref(false); const newLinkName = ref(''); const newLinkUrl = ref('');
+        const coeditToken = (()=>{ const h=new URLSearchParams(location.hash.slice(1)).get('token'); if(h){localStorage.setItem('coedit_token',h);return h;} return localStorage.getItem('coedit_token')||''; })();
+        const sha256Hex = async (text)=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
+        const copyText = async (text)=>{ try{await navigator.clipboard.writeText(text); showToast('已複製連結');}catch{prompt('複製連結',text);} };
+
         const isInitialized = ref(false);
         const notification = ref(null);
         const lang = ref(localStorage.getItem('app_lang') || 'zh');
@@ -2994,64 +3016,60 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         const setupHint = () => lang.value === 'zh'
             ? 'Dev 資料表未建立：請跟 repo 入面 SETUP.md 喺 Supabase SQL Editor run 一次建表 SQL。'
             : 'Dev tables are not set up yet: run the SQL in SETUP.md in the Supabase SQL Editor.';
+        function applyCoeditContent(c) {
+            c = c || {};
+            if(c.settings) { Object.assign(settings, c.settings); Object.assign(editingSettings, settings); }
+            if(c.itinerary) c.itinerary.forEach((d,i) => itinerary[i] = d || []);
+            if(c.preTripNotes) preTripNotes.value = c.preTripNotes;
+            if(c.shoppingList) shoppingList.value = c.shoppingList;
+            if(c.expenses) expenses.value = c.expenses;
+            if(c.infoList) infoList.value = c.infoList;
+            if(c.flights) Object.assign(flights, c.flights);
+            else if(c.flight) Object.assign(flights.outbound, c.flight);
+            if(c.members) members.value = c.members;
+        }
         async function initApp() {
             syncState.value = 'loading';
-            try {
-                const { data, error } = await supabaseClient.from(DEV_CONFIG_TABLE).select('active_trip_id').eq('id', 1).single();
-                if (error || !data?.active_trip_id) {
-                    console.error('Dev config load failed', error);
-                    syncState.value = 'setup';
-                    alert(setupHint());
-                    return;
-                }
-                tripId.value = data.active_trip_id;
-                await fetchCloud();
-            } catch (e) {
-                console.error(e);
-                syncState.value = 'setup';
-                alert(setupHint());
-            }
+            if(!coeditToken){ coedit.status='no-link'; coedit.message='請用主人／編輯／只睇邀請連結入嚟。冇連結改唔到。'; syncState.value='error'; return; }
+            const { data, error } = await supabaseClient.rpc('dev_coedit_get', { p_token: coeditToken });
+            if(error){ console.error(error); coedit.status='setup'; coedit.message='未連到共編後台：請先喺 Supabase run coedit-setup.sql，或者連結已停用。'; syncState.value='error'; return; }
+            coedit.role=data.role; coedit.name=data.name; coedit.version=data.version; coedit.updatedBy=data.updated_by||'';
+            coedit.links=data.links||[]; coedit.audit=data.audit||[]; tripId.value=data.trip_id;
+            applyCoeditContent(data.content);
+            coedit.status='ready'; syncState.value='synced'; isInitialized.value=true;
         }
-
-        async function fetchCloud() {
-            if (!tripId.value) return;
-            try {
-                const { data, error } = await supabaseClient.from(DEV_DATA_TABLE).select('content').eq('id', tripId.value).single();
-                if (error && error.code !== 'PGRST116') { // PGRST116 = no row yet (new trip)
-                    console.error('Dev data load failed', error);
-                    syncState.value = 'setup';
-                    alert(setupHint());
-                    return;
-                }
-                if (data?.content) {
-                    const c = data.content;
-                    if(c.settings) { Object.assign(settings, c.settings); Object.assign(editingSettings, settings); }
-                    if(c.itinerary) c.itinerary.forEach((d,i) => itinerary[i] = d || []);
-                    if(c.preTripNotes) preTripNotes.value = c.preTripNotes;
-                    if(c.shoppingList) shoppingList.value = c.shoppingList;
-                    if(c.expenses) expenses.value = c.expenses;
-                    if(c.infoList) infoList.value = c.infoList;
-                    if(c.flights) Object.assign(flights, c.flights);
-                    else if(c.flight) Object.assign(flights.outbound, c.flight);
-                    if(c.members) members.value = c.members;
-                }
-                syncState.value = 'synced'; isInitialized.value = true;
-            } catch (e) { console.error(e); syncState.value = 'error'; }
+        async function reloadCoedit(){ coedit.conflict=null; await initApp(); showToast('已載入最新版'); }
+        async function createCoeditLink(role){
+            if(!newLinkName.value.trim()){ alert('入朋友名先'); return; }
+            const raw = [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
+            const hash = await sha256Hex(raw);
+            const { error } = await supabaseClient.rpc('dev_coedit_create_link',{p_token:coeditToken,p_role:role,p_name:newLinkName.value.trim(),p_new_token_hash:hash});
+            if(error){ alert('建立失敗：'+error.message); return; }
+            newLinkUrl.value = location.origin+location.pathname+'#token='+raw;
+            newLinkName.value=''; await initApp();
         }
-
+        async function revokeCoeditLink(link){
+            if(!confirm('停用 '+link.name+' 條連結？')) return;
+            const { error } = await supabaseClient.rpc('dev_coedit_revoke_link',{p_token:coeditToken,p_link_id:link.id});
+            if(error){ alert('停用失敗：'+error.message); return; }
+            await initApp(); showToast('已停用連結');
+        }
+        async function resolveConflictReload(){ coedit.pendingPayload=null; await reloadCoedit(); }
+        async function resolveConflictKeep(){
+            const payload=coedit.pendingPayload; const ver=coedit.conflict.version; coedit.conflict=null;
+            const { data, error } = await supabaseClient.rpc('dev_coedit_save',{p_token:coeditToken,p_expected_version:ver,p_content:payload});
+            if(error || !data?.ok){ alert('仍然撞版本，請重新載入再改'); await initApp(); return; }
+            coedit.version=data.version; coedit.updatedBy=data.updated_by; coedit.pendingPayload=null; syncState.value='synced'; showToast('已保留你嘅版本');
+        }
         async function saveAll() {
-            if(!isInitialized.value || !tripId.value) return false;
-            syncState.value = 'saving';
-            const payload = { settings, itinerary, preTripNotes: preTripNotes.value, shoppingList: shoppingList.value, expenses: expenses.value, infoList: infoList.value, flights, members: members.value };
-            const { error } = await supabaseClient.from(DEV_DATA_TABLE).upsert({ id: tripId.value, content: payload, updated_at: new Date().toISOString() });
-            if (error) {
-                console.error('Save failed', error);
-                syncState.value = 'error';
-                showToast(lang.value === 'zh' ? '同步失敗，資料未儲存' : 'Sync failed, not saved');
-                return false;
-            }
-            syncState.value = 'synced';
-            return true;
+            if(!isInitialized.value) return false;
+            if(coedit.role==='viewer'){ showToast('只睇連結，唔可以修改'); syncState.value='synced'; return false; }
+            syncState.value='saving';
+            const payload={settings,itinerary,preTripNotes:preTripNotes.value,shoppingList:shoppingList.value,expenses:expenses.value,infoList:infoList.value,flights,members:members.value};
+            const { data, error } = await supabaseClient.rpc('dev_coedit_save',{p_token:coeditToken,p_expected_version:coedit.version,p_content:payload});
+            if(error){ console.error(error); syncState.value='error'; showToast('同步失敗，資料未儲存'); return false; }
+            if(data.conflict){ coedit.conflict=data; coedit.pendingPayload=JSON.parse(JSON.stringify(payload)); syncState.value='error'; return false; }
+            coedit.version=data.version; coedit.updatedBy=data.updated_by; syncState.value='synced'; return true;
         }
 
         async function fetchRate() {
@@ -3151,7 +3169,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         // [Patch] Reactive Trip ID Watcher
         watch(tripId, async (newVal, oldVal) => {
             if (newVal && newVal !== oldVal && isInitialized.value) {
-                await fetchCloud();
+                await initApp();
             }
         });
 
@@ -3213,10 +3231,10 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         return {
             introVisible, introFading, introProgress, introText, introStep,
             swipeContainer, swipeContentVisual, visualSwipeStyle, bounceClass,
-            appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
+            coedit, coeditPanelOpen, newLinkName, newLinkUrl, reloadCoedit, createCoeditLink, revokeCoeditLink, resolveConflictReload, resolveConflictKeep, copyText, appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
             settings, editingSettings, saveSettings, cancelSettings, headerDateRange, 
             dayList, getDayHeader, itinerary, preTripNotes, shoppingList, expenses, totalExpense, expensesBreakdown, infoList,
-            currentFlightView, isFlightMinimized, displayedFlight, flights, openFlightModal, flightModalOpen, newFlight, saveFlight, syncModalToView,
+            currentFlightView, isFlightMinimized, displayedFlight, openFlightModal, flightModalOpen, newFlight, saveFlight, syncModalToView,
             rateDisplayMode, toggleRateOrder, displayedRate, quickEstAmount, quickEstInput, quickEstResult, formatQuickEst, unformatQuickEst, captureQuickEstFocus, clearQuickEstOnRateCardBg, lastRateUpdateLabel, weather, weatherIconClass,
             selectedDay, selectDay, sortedItinerary, openItineraryModal, itineraryModalOpen, newItineraryItem, saveItineraryItem, removeItineraryItem, quickItinerary, addQuickItinerary,
             preNoteModalOpen, editingPreNote, openPreNoteModal, savePreNoteEdit, removePreNote, togglePreNoteDone,
