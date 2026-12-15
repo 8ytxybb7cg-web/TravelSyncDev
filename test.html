@@ -1761,7 +1761,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.07-test-coedit');
+        const appVersion = ref('v16.08-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const coedit = reactive({status:'loading',message:'檢查邀請連結…',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
@@ -3032,7 +3032,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             syncState.value = 'loading';
             if(!coeditToken){ coedit.status='no-link'; coedit.message='請用主人／編輯／只睇邀請連結入嚟。冇連結改唔到。'; syncState.value='error'; return; }
             const { data, error } = await supabaseClient.rpc('dev_coedit_get', { p_token: coeditToken });
-            if(error){ console.error(error); coedit.status='setup'; coedit.message='未連到共編後台：請先喺 Supabase run coedit-setup.sql，或者連結已停用。'; syncState.value='error'; return; }
+            if(error){ console.error(error); coedit.status='setup'; coedit.message='未連到共編後台（'+(error.message||error.code||'unknown')+'）：請先喺 Supabase run 最新 coedit 修復 SQL，或者連結已停用。'; syncState.value='error'; return; }
             coedit.role=data.role; coedit.name=data.name; coedit.version=data.version; coedit.updatedBy=data.updated_by||'';
             coedit.links=data.links||[]; coedit.audit=data.audit||[]; tripId.value=data.trip_id;
             applyCoeditContent(data.content);
