@@ -1,7 +1,7 @@
 -- TravelSyncDev co-edit prototype (test.html only)
 -- Run once in Supabase SQL Editor. Safe to re-run: existing data/links are kept.
 -- Only SHA-256 hashes of invite tokens are stored here, never the tokens.
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.dev_coedit_trips (
   id text primary key,
@@ -46,12 +46,12 @@ insert into public.dev_coedit_links(trip_id, role, display_name, token_hash) val
 on conflict (token_hash) do nothing;
 
 create or replace function public.dev_coedit_actor(p_token text)
-returns public.dev_coedit_links language plpgsql security definer set search_path = public as $$
+returns public.dev_coedit_links language plpgsql security definer set search_path = public, extensions as $$
 declare a public.dev_coedit_links;
 begin
   if p_token is null or length(p_token) < 20 then raise exception 'invalid_link'; end if;
   select * into a from public.dev_coedit_links
-   where token_hash = encode(digest(p_token, 'sha256'), 'hex') and not revoked;
+   where token_hash = encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'), 'hex') and not revoked;
   if not found then raise exception 'invalid_link'; end if;
   update public.dev_coedit_links set last_used_at = now() where id = a.id;
   return a;
@@ -64,8 +64,8 @@ begin
   a := public.dev_coedit_actor(p_token);
   select * into t from public.dev_coedit_trips where id = a.trip_id;
   if a.role = 'owner' then
-    select coalesce(jsonb_agg(jsonb_build_object('id',id,'role',role,'name',display_name,'revoked',revoked,'created_at',created_at,'last_used_at',last_used_at) order by created_at), '[]'::jsonb)
-      into links from public.dev_coedit_links where trip_id = a.trip_id and role <> 'owner';
+    select coalesce(jsonb_agg(jsonb_build_object('id',id,'role',role,'name',display_name,'revoked',revoked,'created_at',created_at,'last_used_at',last_used_at,'is_self',id=a.id) order by created_at), '[]'::jsonb)
+      into links from public.dev_coedit_links where trip_id = a.trip_id;
   else links := '[]'::jsonb; end if;
   select coalesce(jsonb_agg(x order by x.created_at desc), '[]'::jsonb) into audit from (
     select actor_name, actor_role, action, version, created_at
@@ -102,7 +102,7 @@ declare a public.dev_coedit_links; n public.dev_coedit_links;
 begin
   a := public.dev_coedit_actor(p_token);
   if a.role <> 'owner' then raise exception 'owner_only'; end if;
-  if p_role not in ('editor','viewer') then raise exception 'invalid_role'; end if;
+  if p_role not in ('owner','editor','viewer') then raise exception 'invalid_role'; end if;
   if coalesce(trim(p_name),'') = '' then raise exception 'name_required'; end if;
   if p_new_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'invalid_hash'; end if;
   insert into public.dev_coedit_links(trip_id,role,display_name,token_hash)
@@ -114,12 +114,18 @@ end $$;
 
 create or replace function public.dev_coedit_revoke_link(p_token text, p_link_id uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare a public.dev_coedit_links; n public.dev_coedit_links;
+declare a public.dev_coedit_links; n public.dev_coedit_links; target public.dev_coedit_links;
 begin
   a := public.dev_coedit_actor(p_token);
   if a.role <> 'owner' then raise exception 'owner_only'; end if;
+  select * into target from public.dev_coedit_links where id = p_link_id and trip_id = a.trip_id and not revoked;
+  if not found then raise exception 'link_not_found'; end if;
+  if target.id = a.id then raise exception 'cannot_revoke_self'; end if;
+  if target.role = 'owner' and (select count(*) from public.dev_coedit_links where trip_id = a.trip_id and role='owner' and not revoked) <= 1 then
+    raise exception 'cannot_revoke_last_owner';
+  end if;
   update public.dev_coedit_links set revoked = true
-   where id = p_link_id and trip_id = a.trip_id and role <> 'owner' returning * into n;
+   where id = p_link_id and trip_id = a.trip_id returning * into n;
   if not found then raise exception 'link_not_found'; end if;
   insert into public.dev_coedit_audit(trip_id,actor_name,actor_role,action)
   values (a.trip_id,a.display_name,a.role,'revoke:'||n.display_name);

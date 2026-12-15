@@ -401,7 +401,7 @@
         user-select: none;
         touch-action: none;
         width: auto;
-        min-width: 90px; /* Flex width */
+        min-width: 90px; max-width: calc(100vw - 32px); /* Flex width */
         box-sizing: border-box;
     }
     .dynamic-nav-pill:active {
@@ -418,10 +418,10 @@
     }
 
   
-    .coedit-bar{position:fixed;left:12px;right:12px;bottom:96px;z-index:80;background:rgba(20,20,25,.92);color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:12px}
-    .coedit-bar button{background:#fff;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;margin-left:6px}
-    .viewer-mode main button,.viewer-mode main input,.viewer-mode main select,.viewer-mode main textarea{pointer-events:none!important;opacity:.75}
-    .viewer-mode .floating-add-btn{display:none!important}
+    .coedit-panel{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;background:rgba(20,20,25,.96);color:#fff;border-radius:20px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px;max-height:calc(100dvh - env(safe-area-inset-top) - 90px);overflow-y:auto}
+    .coedit-panel button{background:#fff;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;margin:2px}
+    .coedit-panel button:disabled{opacity:.4}
+    .viewer-mode .floating-add-btn,.viewer-mode .drag-handle{display:none!important}
   </style>
 
 </head>
@@ -445,7 +445,7 @@
         </div>
     </div>
 
-        <div v-if="settings.showNavPill !== false" 
+        <div v-if="settings.showNavPill !== false || coedit.status" 
          class="dynamic-nav-pill" 
          :class="{'pill-breathing': !!settings.navAddress}"
          @pointerdown="handlePillDown" 
@@ -1116,7 +1116,7 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
                     
                     <div class="drag-handle text-gray-300 hover:text-gray-500 py-1"><i class="ph-bold ph-dots-three-vertical text-lg"></i></div>
 
-                    <div class="cursor-pointer mt-0.5" @click.stop="item.isDone = !item.isDone; saveAll()">
+                    <div class="cursor-pointer mt-0.5" @click.stop="toggleShoppingDone(item)">
                         <i class="text-2xl transition-all" :class="item.isDone ? 'ph-fill ph-check-circle text-green-500' : 'ph-bold ph-circle text-gray-300 hover:text-gray-400'"></i>
                     </div>
 
@@ -1253,23 +1253,26 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
        </div>
 
 
-    <div v-if="coedit.status!=='ready'" class="coedit-bar">
-      <b>共編測試</b> · {{ coedit.message }}
-    </div>
-    <div v-else class="coedit-bar">
-      <b>{{ coedit.name }}</b> · {{ coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇' }}
-      · 版本 {{ coedit.version }}<span v-if="coedit.updatedBy"> · 最後由 {{ coedit.updatedBy }} 改</span>
-      <button v-if="coedit.role==='owner'" @click="coeditPanelOpen=!coeditPanelOpen">管理連結</button>
-      <button @click="reloadCoedit">重新載入</button>
-      <div v-if="coeditPanelOpen && coedit.role==='owner'" class="mt-2 space-y-2">
-        <div class="flex gap-1"><input v-model="newLinkName" placeholder="朋友名" class="flex-1 rounded px-2 py-1 text-black">
-        <button @click="createCoeditLink('editor')">新編輯連結</button><button @click="createCoeditLink('viewer')">新只睇連結</button></div>
-        <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">複製</button></div>
-        <div v-for="l in coedit.links" :key="l.id" class="flex justify-between gap-2">
-          <span>{{ l.name }} · {{ l.role }}<span v-if="l.revoked"> · 已停用</span></span>
-          <button v-if="!l.revoked" @click="revokeCoeditLink(l)">停用</button>
+    <div v-if="coeditPanelOpen" class="coedit-panel">
+      <div class="flex justify-between items-start gap-2">
+        <div><b>{{ coedit.status==='ready' ? coedit.name : '共編測試' }}</b><span v-if="coedit.status==='ready'"> · {{ coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇' }} · 版本 {{ coedit.version }}<span v-if="coedit.updatedBy"> · 最後由 {{ coedit.updatedBy }} 改</span></span>
+        <div v-else class="opacity-80 mt-1">{{ coedit.message }}</div></div>
+        <button @click="coeditPanelOpen=false">關閉</button>
+      </div>
+      <div v-if="coedit.status==='ready'" class="mt-2">
+        <button @click="reloadCoedit">重新載入</button>
+        <div v-if="coedit.role==='owner'" class="mt-2 space-y-2">
+          <div class="flex gap-1 flex-wrap"><input v-model="newLinkName" placeholder="朋友名（備份主人可留空）" class="flex-1 min-w-[140px] rounded px-2 py-1 text-black">
+          <button @click="createCoeditLink('editor')">新編輯連結</button><button @click="createCoeditLink('viewer')">新只睇連結</button><button @click="createCoeditLink('owner')">備份主人連結</button></div>
+          <div class="opacity-80">備份主人連結同主人一樣有完整權限，只畀自己，抄低／存入密碼管理器，唔好同朋友連結放埋一齊。主連結唔見咗就用備份入嚟，再停用唔見嗰條。</div>
+          <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">複製</button></div>
+          <div v-for="l in coedit.links" :key="l.id" class="flex justify-between gap-2">
+            <span>{{ l.name }} · {{ l.role==='owner'?'主人':l.role==='editor'?'可編輯':'只睇' }}<span v-if="l.is_self"> · 而家用緊</span><span v-if="l.revoked"> · 已停用</span></span>
+            <button v-if="!l.revoked && !l.is_self" @click="revokeCoeditLink(l)">停用</button>
+          </div>
+          <div class="opacity-80">最近紀錄：<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ a.actor_name }} {{ a.action }}<span v-if="i<4">；</span></span></div>
         </div>
-        <div class="opacity-80">最近紀錄：<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ a.actor_name }} {{ a.action }}<span v-if="i<4">；</span></span></div>
+        <div v-else class="opacity-80 mt-1">{{ coedit.role==='viewer' ? '只睇連結：可以睇同導航，唔可以新增、修改或刪除。' : '編輯連結：可以修改行程、購物同記帳，連結管理只限主人。' }}</div>
       </div>
     </div>
     <div v-if="coedit.conflict" class="modal-backdrop" style="z-index:120">
@@ -1761,12 +1764,14 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.08-test-coedit');
+        const appVersion = ref('v16.09-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const coedit = reactive({status:'loading',message:'檢查邀請連結…',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
         const coeditPanelOpen = ref(false); const newLinkName = ref(''); const newLinkUrl = ref('');
         const coeditToken = (()=>{ const h=new URLSearchParams(location.hash.slice(1)).get('token'); if(h){localStorage.setItem('coedit_token',h);return h;} return localStorage.getItem('coedit_token')||''; })();
+        const isViewer = () => coedit.role==='viewer';
+        function guardEdit(){ if(isViewer()){ showToast('只睇連結，唔可以修改'); return false; } return true; }
         const sha256Hex = async (text)=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
         const copyText = async (text)=>{ try{await navigator.clipboard.writeText(text); showToast('已複製連結');}catch{prompt('複製連結',text);} };
 
@@ -1868,7 +1873,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
              currentItinerary[dayIdx].push(newEntry);
              currentItinerary[dayIdx].sort((a, b) => (a.time||'').localeCompare(b.time||''));
         };
-        const acceptAiSuggestion = (sugg) => {
+        const acceptAiSuggestion = (sugg) => { if(coedit.role==='viewer') return;
             // Suggestion card doesn't have dayIndex, use current selectedDay
             const dIdx = typeof selectedDay.value === 'number' ?
             selectedDay.value : 0;
@@ -2253,12 +2258,18 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         let pillPressTimer = null;
 
         const navPillLabel = computed(() => {
+            if (pillDisplayMode.value === 'identity') {
+                if (coedit.status !== 'ready') return '共編未連接';
+                const role = coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇';
+                return `${role} · ${coedit.name}`;
+            }
             if (!settings.navAddress) return `${weather.temp}°`;
             if (pillDisplayMode.value === 'weather') return `${weather.temp}°`;
             return lang.value === 'zh' ? '導航' : 'Nav';
         });
 
                 const navPillIcon = computed(() => {
+            if (pillDisplayMode.value === 'identity') return coedit.role==='viewer' ? 'ph-fill ph-eye' : coedit.role==='owner' ? 'ph-fill ph-crown' : 'ph-fill ph-pencil-simple';
             if (pillDisplayMode.value === 'weather' || !settings.navAddress) return weatherIconClass.value;
             return 'ph-fill ph-navigation-arrow';
         });
@@ -2266,7 +2277,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         function handlePillDown() {
             pillPressTimer = setTimeout(() => {
                 pillPressTimer = null;
-                openNavModal();
+                if (pillDisplayMode.value === 'identity') coeditPanelOpen.value = true;
+                else if (guardEdit()) openNavModal();
             }, 500);
         }
 
@@ -2279,8 +2291,9 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 clearTimeout(pillPressTimer);
                 pillPressTimer = null;
                 // Short click action
-                if (settings.navAddress) openMap(settings.navAddress);
-                else openNavModal();
+                if (pillDisplayMode.value === 'identity') coeditPanelOpen.value = !coeditPanelOpen.value;
+                else if (settings.navAddress) openMap(settings.navAddress);
+                else if (guardEdit()) openNavModal();
             }
         }
 
@@ -2290,6 +2303,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
 
         function saveNavAddress() {
+            if(!guardEdit()){ navPillModalOpen.value=false; return; }
             settings.navAddress = newNavAddress.value;
             navPillModalOpen.value = false;
             saveAll();
@@ -2297,21 +2311,16 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
 
         function startPillLoop() {
             stopPillLoop();
-            if (!settings.navAddress) {
-                pillDisplayMode.value = 'weather';
-                return;
-            }
+            const modes = settings.navAddress ? ['weather','nav','identity'] : ['weather','identity'];
+            let i = 0;
             const cycle = () => {
-                pillDisplayMode.value = 'weather';
-                pillLoopTimer = setTimeout(() => {
-                    pillDisplayMode.value = 'nav';
-                    pillLoopTimer = setTimeout(cycle, 6000);
-                }, 4000);
+                pillDisplayMode.value = modes[i % modes.length]; i++;
+                pillLoopTimer = setTimeout(cycle, 4000);
             };
             cycle();
         }
 
-                function stopPillLoop() { if(pillLoopTimer) clearTimeout(pillLoopTimer);
+        function stopPillLoop() { if(pillLoopTimer) clearTimeout(pillLoopTimer);
         }
 
         watch(() => settings.navAddress, startPillLoop);
@@ -2429,7 +2438,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         const uploadQueue = ref([]); // { file: File, blob: String }
         const imageViewer = reactive({ open: false, list: [], index: 0, touch: { startX: 0, startY: 0, diffX: 0, diffY: 0, dragging: false } });
 
-        function handleMultiFileUpload(e) {
+        function handleMultiFileUpload(e) { if(!guardEdit()) return;
             const files = Array.from(e.target.files);
             const remainingSlots = 5 - tempImages.value.length;
             files.slice(0, remainingSlots).forEach(file => {
@@ -2757,20 +2766,20 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
                 }
             }
         }
-        function openFlightModal() { Object.assign(newFlight, flights[currentFlightView.value]); flightModalOpen.value = true; }
+        function openFlightModal() { if(!guardEdit()) return; Object.assign(newFlight, flights[currentFlightView.value]); flightModalOpen.value = true; }
         function syncModalToView() { Object.assign(newFlight, flights[currentFlightView.value]); }
-        function saveFlight() { Object.assign(flights[currentFlightView.value], newFlight); flightModalOpen.value = false; saveAll(); }
+        function saveFlight() { if(!guardEdit()) return; Object.assign(flights[currentFlightView.value], newFlight); flightModalOpen.value = false; saveAll(); }
 
         // PreNote Logic
         const newPreNoteInput = ref('');
-        function openPreNoteModal(item) {
+        function openPreNoteModal(item) { if(!guardEdit()) return;
             const base = item || {id:null, name:'', isDone:false, imageURL:'', images:[], linkURL:''};
             Object.assign(editingPreNote, base);
             tempImages.value = (base.images && Array.isArray(base.images)) ? [...base.images] : (base.imageURL ? [base.imageURL] : []);
             uploadQueue.value = [];
             preNoteModalOpen.value = true; 
         }
-        async function savePreNoteEdit() {
+        async function savePreNoteEdit() { if(!guardEdit()) return;
             if(!editingPreNote.name) return;
             const finalImages = await processUploadQueue();
                         const itemToSave = { 
@@ -2798,7 +2807,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             preNoteModalOpen.value = false; 
             saveAll();
         }
-        async function removePreNote(id) { 
+        async function removePreNote(id) { if(!guardEdit()) return; 
             if(!confirm('Delete this task?')) return;
             const item = preTripNotes.value.find(x => x.id === id);
             const imgs = item.images || (item.imageURL ? [item.imageURL] : []);
@@ -2811,7 +2820,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             preNoteModalOpen.value = false;
             saveAll();
         }
-        function togglePreNoteDone(id) { const n = preTripNotes.value.find(x=>x.id===id); if(n) n.isDone = !n.isDone; saveAll(); }
+        function togglePreNoteDone(id) { if(!guardEdit()) return; const n = preTripNotes.value.find(x=>x.id===id); if(n) n.isDone = !n.isDone; saveAll(); }
         function jumpToPreNote(id) {
              selectedDay.value = 'prep'; currentTab.value = '行程';
              nextTick(() => {
@@ -2825,14 +2834,14 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
 
         // Shopping Logic
-        function openShoppingModal(item) {
+        function openShoppingModal(item) { if(!guardEdit()) return;
             const base = item || {id:null, name:'', imageURL:'', images:[], linkURL:'', isDone:false};
             Object.assign(newShoppingItem, base);
             tempImages.value = (base.images && Array.isArray(base.images)) ? [...base.images] : (base.imageURL ? [base.imageURL] : []);
             uploadQueue.value = [];
             shoppingModalOpen.value = true; 
         }
-        async function saveShoppingItem() {
+        async function saveShoppingItem() { if(!guardEdit()) return;
             if(!newShoppingItem.name) return;
             const finalImages = await processUploadQueue();
                         const itemToSave = { ...newShoppingItem, images: finalImages, imageURL: finalImages.length > 0 ? finalImages[0] : '', linkURL: newShoppingItem.linkURL || '' };
@@ -2855,7 +2864,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             shoppingModalOpen.value = false; 
             saveAll();
         }
-        async function removeShoppingItem(id) { 
+        async function removeShoppingItem(id) { if(!guardEdit()) return; 
             if(!confirm('Delete this item?')) return;
             const item = shoppingList.value.find(x => x.id === id);
             const imgs = item.images || (item.imageURL ? [item.imageURL] : []);
@@ -2868,6 +2877,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             shoppingModalOpen.value = false; 
             saveAll();
         }
+        function toggleShoppingDone(item){ if(!guardEdit()) return; item.isDone=!item.isDone; saveAll(); }
         function jumpToShoppingItem(id) {
             currentTab.value = '購物';
             nextTick(() => {
@@ -2877,7 +2887,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
 
         // Expense Logic
-        function openExpenseModal(item) { 
+        function openExpenseModal(item) { if(!guardEdit()) return; 
             Object.assign(newExpense, item || { id:null, amount:'', currency: settings.localCurrency, category:'餐飲', paymentMethod:'cash', payer: members.value[0], involved: [...members.value], date: new Date().toISOString().split('T')[0], name: '' });
             expenseModalOpen.value = true; 
         }
@@ -2889,7 +2899,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             else if(k === '=') { try { val = eval(val); } catch{} } else val += k; 
             newExpense.amount = val;
         }
-        function saveExpense() { 
+        function saveExpense() { if(!guardEdit()) return; 
             try { newExpense.amount = eval(String(newExpense.amount)); } catch{}
             if(!newExpense.name) newExpense.name = newExpense.category;
             // Snapshot exchange rate for new/edited items if not already present
@@ -2901,7 +2911,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             if(idx !== -1) expenses.value[idx] = item; else expenses.value.push(item);
             expenseModalOpen.value = false; saveAll();
         }
-                function removeExpense(id) { if(!confirm('Delete expense?')) return;
+                function removeExpense(id) { if(!guardEdit()) return; if(!confirm('Delete expense?')) return;
             expenses.value = expenses.value.filter(x=>x.id!==id); expenseModalOpen.value = false; saveAll(); }
         function goToExpenseList() {
              currentTab.value = '記帳';
@@ -2910,12 +2920,12 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
 
         // Itinerary Logic
         const quickItinerary = reactive({ time: '', title: '' });
-        function openItineraryModal(item) { 
+        function openItineraryModal(item) { if(!guardEdit()) return; 
             // Ensure colorClass is empty for new items to trigger randomizer on save
             Object.assign(newItineraryItem, item || {id:null, dayIndex: selectedDay.value, time:'', title:'', note:'', address:'', colorClass: ''});
             itineraryModalOpen.value = true; 
         }
-        function saveItineraryItem() { 
+        function saveItineraryItem() { if(!guardEdit()) return; 
             if (!newItineraryItem.colorClass) {
                 const colorPool = ['border-purple-500', 'border-[#007AFF]', 'border-pink-500', 'border-orange-500', 'border-yellow-500', 'border-teal-500', 'border-slate-500', 'border-gray-400'];
                 newItineraryItem.colorClass = colorPool[Math.floor(Math.random() * colorPool.length)];
@@ -2941,8 +2951,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             itineraryModalOpen.value = false; saveAll();
             if(selectedMapLocation.value?.id === item.id) showLocationOnMap(item);
         }
-        function removeItineraryItem(id) { if(!confirm('Delete event?')) return; itinerary[selectedDay.value] = itinerary[selectedDay.value].filter(x=>x.id!==id); saveAll(); }
-        function addQuickItinerary() { 
+        function removeItineraryItem(id) { if(!guardEdit()) return; if(!confirm('Delete event?')) return; itinerary[selectedDay.value] = itinerary[selectedDay.value].filter(x=>x.id!==id); saveAll(); }
+        function addQuickItinerary() { if(!guardEdit()) return; 
             itinerary[selectedDay.value].push({id: generateId(), time: quickItinerary.time, title: quickItinerary.title, address: '', note: ''});
             itinerary[selectedDay.value].sort((a,b)=>(a.time||'').localeCompare(b.time||'')); 
             quickItinerary.title=''; saveAll(); 
@@ -2954,20 +2964,20 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
 
         // Info & Member Logic
-        function openInfoModal(item) { Object.assign(newInfoItem, item || {id:null, title:'', note:''}); infoModalOpen.value = true; }
-        function saveInfoItem() { 
+        function openInfoModal(item) { if(!guardEdit()) return; Object.assign(newInfoItem, item || {id:null, title:'', note:''}); infoModalOpen.value = true; }
+        function saveInfoItem() { if(!guardEdit()) return; 
             if(!newInfoItem.id) infoList.value.push({...newInfoItem, id:generateId()});
             else { const idx = infoList.value.findIndex(x=>x.id===newInfoItem.id); if(idx!==-1) infoList.value[idx]={...newInfoItem}; } 
             infoModalOpen.value=false; saveAll(); nextTick(() => initSortable('sortable-info', infoList.value));
         }
-        function removeInfo(id) { if(!confirm('Delete info?')) return; infoList.value = infoList.value.filter(x=>x.id!==id); infoModalOpen.value = false; saveAll(); }
-        function openMemberModal() { memberModalOpen.value = true; }
-        function addMember() { if(newMemberName.value && !members.value.includes(newMemberName.value)) { members.value.push(newMemberName.value); newMemberName.value = ''; saveAll(); } }
-        function removeMember(m) { if(confirm('Remove member?')) { members.value = members.value.filter(x => x !== m); saveAll(); } }
+        function removeInfo(id) { if(!guardEdit()) return; if(!confirm('Delete info?')) return; infoList.value = infoList.value.filter(x=>x.id!==id); infoModalOpen.value = false; saveAll(); }
+        function openMemberModal() { if(!guardEdit()) return; memberModalOpen.value = true; }
+        function addMember() { if(!guardEdit()) return; if(newMemberName.value && !members.value.includes(newMemberName.value)) { members.value.push(newMemberName.value); newMemberName.value = ''; saveAll(); } }
+        function removeMember(m) { if(!guardEdit()) return; if(confirm('Remove member?')) { members.value = members.value.filter(x => x !== m); saveAll(); } }
 
         // Settings Logic
         function cancelSettings() { Object.assign(editingSettings, settings); showToast("Changes Discarded"); }
-        function saveSettings() {
+        function saveSettings() { if(!guardEdit()) return;
             Object.assign(settings, editingSettings);
             const days = dayList.value.length;
             if(itinerary.length < days) { while(itinerary.length < days) itinerary.push([]); } 
@@ -3000,7 +3010,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             newTripIdInput.value = tripId.value; adminEditOpen.value = true;
             adminCreds.u = ''; adminCreds.p = '';
         }
-                async function saveActiveTripId() {
+                async function saveActiveTripId() { if(!guardEdit()) return;
             if (!newTripIdInput.value) return;
             const { error } = await supabaseClient.from(DEV_CONFIG_TABLE).update({ active_trip_id: newTripIdInput.value }).eq('id', 1);
             if (!error) { 
@@ -3040,11 +3050,14 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
         async function reloadCoedit(){ coedit.conflict=null; await initApp(); showToast('已載入最新版'); }
         async function createCoeditLink(role){
-            if(!newLinkName.value.trim()){ alert('入朋友名先'); return; }
+            if(role==='owner'){
+                if(!confirm('備份主人連結有完整主人權限，只可以畀自己保管。建立後請即刻抄低／存入密碼管理器，唔好同朋友連結放埋一齊。繼續？')) return;
+                if(!newLinkName.value.trim()) newLinkName.value='備份主人';
+            } else if(!newLinkName.value.trim()){ alert('入朋友名先'); return; }
             const raw = [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
             const hash = await sha256Hex(raw);
             const { error } = await supabaseClient.rpc('dev_coedit_create_link',{p_token:coeditToken,p_role:role,p_name:newLinkName.value.trim(),p_new_token_hash:hash});
-            if(error){ alert('建立失敗：'+error.message); return; }
+            if(error){ alert(role==='owner' && /invalid_role/.test(error.message||'') ? '備份主人連結未啟用：請先喺 Supabase run 最新 coedit SQL 更新，再試。' : '建立失敗：'+error.message); return; }
             newLinkUrl.value = location.origin+location.pathname+'#token='+raw;
             newLinkName.value=''; await initApp();
         }
@@ -3113,7 +3126,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
 
         function initSortable(id, list) {
             const el = document.getElementById(id);
-            if(el) Sortable.create(el, { handle:'.drag-handle', animation:150, onEnd:(evt)=>{ const item = list.splice(evt.oldIndex, 1)[0]; list.splice(evt.newIndex, 0, item); saveAll(); }});
+            if(el) Sortable.create(el, { handle:'.drag-handle', animation:150, disabled:isViewer(), onEnd:(evt)=>{ if(!guardEdit()) return; const item = list.splice(evt.oldIndex, 1)[0]; list.splice(evt.newIndex, 0, item); saveAll(); }});
         }
 
         function initExpenseSortable() {
@@ -3121,7 +3134,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             if(el) Sortable.create(el, {
                 handle: '.drag-handle',
                 animation: 150,
-                onEnd: () => {
+                disabled: isViewer(),
+                onEnd: () => { if(!guardEdit()) return;
                     const itemEls = Array.from(el.children);
                     itemEls.forEach((child, index) => {
                         const id = child.getAttribute('data-id');
@@ -3238,7 +3252,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             rateDisplayMode, toggleRateOrder, displayedRate, quickEstAmount, quickEstInput, quickEstResult, formatQuickEst, unformatQuickEst, captureQuickEstFocus, clearQuickEstOnRateCardBg, lastRateUpdateLabel, weather, weatherIconClass,
             selectedDay, selectDay, sortedItinerary, openItineraryModal, itineraryModalOpen, newItineraryItem, saveItineraryItem, removeItineraryItem, quickItinerary, addQuickItinerary,
             preNoteModalOpen, editingPreNote, openPreNoteModal, savePreNoteEdit, removePreNote, togglePreNoteDone,
-            shoppingModalOpen, newShoppingItem, openShoppingModal, saveShoppingItem, removeShoppingItem,
+            shoppingModalOpen, newShoppingItem, openShoppingModal, saveShoppingItem, removeShoppingItem, toggleShoppingDone,
             expenseModalOpen, newExpense, expenseFilter, filteredExpenses, settlementList, openExpenseModal, handleCalcInput, saveExpense, removeExpense,
             memberModalOpen, members, newMemberName, openMemberModal, addMember, removeMember, toggleParticipant, toggleAllParticipants,
             infoModalOpen, newInfoItem, openInfoModal, saveInfoItem, removeInfo,
