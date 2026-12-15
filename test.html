@@ -1268,10 +1268,11 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
           <div class="flex gap-1 flex-wrap"><input v-model="newLinkName" :placeholder="ct('朋友名（備份主人可留空）','Friend name (optional for backup owner)')" class="flex-1 min-w-[140px] rounded px-2 py-1 text-black">
           <button @click="createCoeditLink('editor')">{{ ct('新編輯連結','New editor link') }}</button><button @click="createCoeditLink('viewer')">{{ ct('新只睇連結','New viewer link') }}</button><button @click="createCoeditLink('owner')">{{ ct('備份主人連結','Backup owner link') }}</button></div>
           <div class="opacity-80">{{ ct('備份主人連結同主人一樣有完整權限，只畀自己，抄低／存入密碼管理器，唔好同朋友連結放埋一齊。主連結唔見咗就用備份入嚟，再停用唔見嗰條。','A backup owner link has full owner access. Keep it only for yourself, save it in a password manager, and do not store it with friend links. If the main link is lost, sign in with the backup and revoke the lost link.') }}</div>
-          <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">{{ ct('複製','Copy') }}</button></div>
+          <div class="opacity-80">{{ ct('朋友唔見咗連結：撳「重發連結」會出新連結（同名同權限），舊連結即時停用。原本條連結搵唔返，因為系統只存加密指紋，唔存原連結。','If a friend lost their link, tap Reissue link to create a new one with the same name and role; the old link stops working immediately. The original link cannot be retrieved because only its encrypted fingerprint is stored.') }}</div>
+          <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2"><div class="font-bold mb-1">{{ newLinkLabel || ct('新連結（只顯示一次，請即刻複製）','New link (shown once — copy it now)') }}</div>{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">{{ ct('複製','Copy') }}</button></div>
           <div v-for="l in coedit.links" :key="l.id" class="flex justify-between items-center gap-2">
             <span>{{ coeditDisplayName(l.name) }} · {{ coeditRoleLabel(l.role) }}<span v-if="l.is_self"> · {{ ct('而家用緊','Current link') }}</span><span v-if="l.revoked"> · {{ ct('已停用','Revoked') }}</span></span>
-            <button v-if="!l.revoked && !l.is_self" @click="revokeCoeditLink(l)">{{ ct('停用','Revoke') }}</button>
+            <span v-if="!l.revoked && !l.is_self" class="flex flex-none"><button :disabled="reissuingLinkId===l.id" @click="reissueCoeditLink(l)">{{ reissuingLinkId===l.id ? ct('重發緊…','Reissuing…') : ct('重發連結','Reissue link') }}</button><button :disabled="reissuingLinkId===l.id" @click="revokeCoeditLink(l)">{{ ct('停用','Revoke') }}</button></span>
           </div>
           <div class="opacity-80">{{ ct('最近紀錄：','Recent activity: ') }}<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ coeditAuditLabel(a) }}<span v-if="i<Math.min(coedit.audit.length,5)-1">{{ ct('；','; ') }}</span></span></div>
         </div>
@@ -1768,11 +1769,11 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.10-test-coedit');
+        const appVersion = ref('v16.11-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const coedit = reactive({status:'loading',message:'',messageKey:'loading',messageDetail:'',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
-        const coeditPanelOpen = ref(false); const newLinkName = ref(''); const newLinkUrl = ref('');
+        const coeditPanelOpen = ref(false); const newLinkName = ref(''); const newLinkUrl = ref(''); const newLinkLabel = ref(''); const reissuingLinkId = ref('');
         const coeditToken = (()=>{ const h=new URLSearchParams(location.hash.slice(1)).get('token'); if(h){localStorage.setItem('coedit_token',h);return h;} return localStorage.getItem('coedit_token')||''; })();
         const isViewer = () => coedit.role==='viewer';
         const ct = (zh,en) => lang.value==='zh' ? zh : en;
@@ -3076,7 +3077,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             const hash = await sha256Hex(raw);
             const { error } = await supabaseClient.rpc('dev_coedit_create_link',{p_token:coeditToken,p_role:role,p_name:newLinkName.value.trim(),p_new_token_hash:hash});
             if(error){ alert(role==='owner' && /invalid_role/.test(error.message||'') ? ct('備份主人連結未啟用：請先喺 Supabase run 最新共編 SQL 更新，再試。','Backup owner links are not enabled yet. Run the latest co-editing SQL update in Supabase, then try again.') : ct('建立失敗：','Could not create link: ')+error.message); return; }
-            newLinkUrl.value = location.origin+location.pathname+'#token='+raw;
+            newLinkUrl.value = location.origin+location.pathname+'#token='+raw; newLinkLabel.value = ct('新連結（只顯示一次，請即刻複製）','New link (shown once — copy it now)');
             newLinkName.value=''; await initApp();
         }
         async function revokeCoeditLink(link){
@@ -3084,6 +3085,27 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
             const { error } = await supabaseClient.rpc('dev_coedit_revoke_link',{p_token:coeditToken,p_link_id:link.id});
             if(error){ alert(ct('停用失敗：','Could not revoke link: ')+error.message); return; }
             await initApp(); showToast(ct('已停用連結','Link revoked'));
+        }
+        async function reissueCoeditLink(link){
+            if(reissuingLinkId.value) return;
+            const name = coeditDisplayName(link.name); const roleLabel = coeditRoleLabel(link.role);
+            const ownerWarnZh = link.role==='owner' ? '呢條係主人連結，有完整權限，新連結只可以畀自己保管。' : '';
+            const ownerWarnEn = link.role==='owner' ? ' This is an owner link with full access; keep the new link only for yourself.' : '';
+            if(!confirm(ct('重發 '+name+'（'+roleLabel+'）條連結？原本條連結搵唔返，因為系統只存加密指紋。重發會建立同名同權限嘅新連結，只顯示一次，請即刻複製；之後舊連結即時停用。'+ownerWarnZh+'繼續？',
+                'Reissue the '+roleLabel+' link for '+name+'? The original link cannot be retrieved because only its encrypted fingerprint is stored. A new link with the same name and role will be created and shown once — copy it immediately. The old link will then stop working immediately.'+ownerWarnEn+' Continue?'))) return;
+            reissuingLinkId.value = link.id;
+            try{
+                const raw = [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
+                const hash = await sha256Hex(raw);
+                const { error: createError } = await supabaseClient.rpc('dev_coedit_create_link',{p_token:coeditToken,p_role:link.role,p_name:link.name,p_new_token_hash:hash});
+                if(createError){ alert(ct('重發失敗，舊連結冇郁，仍然有效：','Reissue failed. The old link was not changed and is still active: ')+createError.message); return; }
+                newLinkUrl.value = location.origin+location.pathname+'#token='+raw;
+                newLinkLabel.value = ct(name+' 嘅新連結（只顯示一次，請即刻複製）','New link for '+name+' (shown once — copy it now)');
+                const { error: revokeError } = await supabaseClient.rpc('dev_coedit_revoke_link',{p_token:coeditToken,p_link_id:link.id});
+                await initApp();
+                if(revokeError){ alert(ct('新連結已建立並顯示喺上面，請即刻複製；但舊連結停用失敗，仍然有效，請手動撳舊連結「停用」。錯誤：','The new link was created and is shown above — copy it now. But revoking the old link failed, so it is still active; please revoke it manually. Error: ')+revokeError.message); return; }
+                showToast(ct('已重發連結，舊連結已停用','Link reissued; old link revoked'));
+            } finally { reissuingLinkId.value=''; }
         }
         async function resolveConflictReload(){ coedit.pendingPayload=null; await reloadCoedit(); }
         async function resolveConflictKeep(){
@@ -3263,7 +3285,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         return {
             introVisible, introFading, introProgress, introText, introStep,
             swipeContainer, swipeContentVisual, visualSwipeStyle, bounceClass,
-            coedit, coeditPanelOpen, ct, coeditRoleLabel, coeditDisplayName, coeditAuditLabel, coeditMessageText, newLinkName, newLinkUrl, reloadCoedit, createCoeditLink, revokeCoeditLink, resolveConflictReload, resolveConflictKeep, copyText, appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
+            coedit, coeditPanelOpen, ct, coeditRoleLabel, coeditDisplayName, coeditAuditLabel, coeditMessageText, newLinkName, newLinkUrl, newLinkLabel, reissuingLinkId, reloadCoedit, createCoeditLink, revokeCoeditLink, reissueCoeditLink, resolveConflictReload, resolveConflictKeep, copyText, appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
             settings, editingSettings, saveSettings, cancelSettings, headerDateRange, 
             dayList, getDayHeader, itinerary, preTripNotes, shoppingList, expenses, totalExpense, expensesBreakdown, infoList,
             currentFlightView, isFlightMinimized, displayedFlight, openFlightModal, flightModalOpen, newFlight, saveFlight, syncModalToView,
