@@ -418,8 +418,10 @@
     }
 
   
-    .coedit-panel{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;background:rgba(20,20,25,.96);color:#fff;border-radius:20px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px;max-height:calc(100dvh - env(safe-area-inset-top) - 90px);overflow-y:auto}
-    .coedit-panel button{background:#fff;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;margin:2px}
+    .coedit-backdrop{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box}
+    .coedit-panel{width:100%;max-width:560px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,20,25,.97);color:#fff;border-radius:20px;padding:0 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px;box-sizing:border-box}
+    .coedit-panel-head{position:sticky;top:0;z-index:1;background:rgba(20,20,25,.97);padding:14px 0 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+    .coedit-panel button{background:#fff;color:#111;border-radius:999px;padding:6px 12px;font-weight:700;margin:2px;flex:none}
     .coedit-panel button:disabled{opacity:.4}
     .viewer-mode .floating-add-btn,.viewer-mode .drag-handle{display:none!important}
   </style>
@@ -1253,34 +1255,36 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
        </div>
 
 
-    <div v-if="coeditPanelOpen" class="coedit-panel">
-      <div class="flex justify-between items-start gap-2">
-        <div><b>{{ coedit.status==='ready' ? coedit.name : '共編測試' }}</b><span v-if="coedit.status==='ready'"> · {{ coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇' }} · 版本 {{ coedit.version }}<span v-if="coedit.updatedBy"> · 最後由 {{ coedit.updatedBy }} 改</span></span>
-        <div v-else class="opacity-80 mt-1">{{ coedit.message }}</div></div>
-        <button @click="coeditPanelOpen=false">關閉</button>
+    <div v-if="coeditPanelOpen" class="coedit-backdrop" @click.self="coeditPanelOpen=false">
+     <div class="coedit-panel" role="dialog" aria-modal="true">
+      <div class="coedit-panel-head">
+        <div class="min-w-0"><b>{{ coedit.status==='ready' ? coeditDisplayName(coedit.name) : ct('共編','Co-editing') }}</b><span v-if="coedit.status==='ready'"> · {{ coeditRoleLabel(coedit.role) }} · {{ ct('版本','Version') }} {{ coedit.version }}<span v-if="coedit.updatedBy"> · {{ ct('最後由 '+coeditDisplayName(coedit.updatedBy)+' 改','Last edited by '+coeditDisplayName(coedit.updatedBy)) }}</span></span>
+        <div v-else class="opacity-80 mt-1">{{ coeditMessageText() }}</div></div>
+        <button @click="coeditPanelOpen=false">{{ ct('關閉','Close') }}</button>
       </div>
-      <div v-if="coedit.status==='ready'" class="mt-2">
-        <button @click="reloadCoedit">重新載入</button>
+      <div v-if="coedit.status==='ready'" class="mt-1">
+        <button @click="reloadCoedit">{{ ct('重新載入','Reload') }}</button>
         <div v-if="coedit.role==='owner'" class="mt-2 space-y-2">
-          <div class="flex gap-1 flex-wrap"><input v-model="newLinkName" placeholder="朋友名（備份主人可留空）" class="flex-1 min-w-[140px] rounded px-2 py-1 text-black">
-          <button @click="createCoeditLink('editor')">新編輯連結</button><button @click="createCoeditLink('viewer')">新只睇連結</button><button @click="createCoeditLink('owner')">備份主人連結</button></div>
-          <div class="opacity-80">備份主人連結同主人一樣有完整權限，只畀自己，抄低／存入密碼管理器，唔好同朋友連結放埋一齊。主連結唔見咗就用備份入嚟，再停用唔見嗰條。</div>
-          <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">複製</button></div>
-          <div v-for="l in coedit.links" :key="l.id" class="flex justify-between gap-2">
-            <span>{{ l.name }} · {{ l.role==='owner'?'主人':l.role==='editor'?'可編輯':'只睇' }}<span v-if="l.is_self"> · 而家用緊</span><span v-if="l.revoked"> · 已停用</span></span>
-            <button v-if="!l.revoked && !l.is_self" @click="revokeCoeditLink(l)">停用</button>
+          <div class="flex gap-1 flex-wrap"><input v-model="newLinkName" :placeholder="ct('朋友名（備份主人可留空）','Friend name (optional for backup owner)')" class="flex-1 min-w-[140px] rounded px-2 py-1 text-black">
+          <button @click="createCoeditLink('editor')">{{ ct('新編輯連結','New editor link') }}</button><button @click="createCoeditLink('viewer')">{{ ct('新只睇連結','New viewer link') }}</button><button @click="createCoeditLink('owner')">{{ ct('備份主人連結','Backup owner link') }}</button></div>
+          <div class="opacity-80">{{ ct('備份主人連結同主人一樣有完整權限，只畀自己，抄低／存入密碼管理器，唔好同朋友連結放埋一齊。主連結唔見咗就用備份入嚟，再停用唔見嗰條。','A backup owner link has full owner access. Keep it only for yourself, save it in a password manager, and do not store it with friend links. If the main link is lost, sign in with the backup and revoke the lost link.') }}</div>
+          <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2">{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">{{ ct('複製','Copy') }}</button></div>
+          <div v-for="l in coedit.links" :key="l.id" class="flex justify-between items-center gap-2">
+            <span>{{ coeditDisplayName(l.name) }} · {{ coeditRoleLabel(l.role) }}<span v-if="l.is_self"> · {{ ct('而家用緊','Current link') }}</span><span v-if="l.revoked"> · {{ ct('已停用','Revoked') }}</span></span>
+            <button v-if="!l.revoked && !l.is_self" @click="revokeCoeditLink(l)">{{ ct('停用','Revoke') }}</button>
           </div>
-          <div class="opacity-80">最近紀錄：<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ a.actor_name }} {{ a.action }}<span v-if="i<4">；</span></span></div>
+          <div class="opacity-80">{{ ct('最近紀錄：','Recent activity: ') }}<span v-for="(a,i) in coedit.audit.slice(0,5)" :key="i">{{ coeditAuditLabel(a) }}<span v-if="i<Math.min(coedit.audit.length,5)-1">{{ ct('；','; ') }}</span></span></div>
         </div>
-        <div v-else class="opacity-80 mt-1">{{ coedit.role==='viewer' ? '只睇連結：可以睇同導航，唔可以新增、修改或刪除。' : '編輯連結：可以修改行程、購物同記帳，連結管理只限主人。' }}</div>
+        <div v-else class="opacity-80 mt-1">{{ coedit.role==='viewer' ? ct('只睇連結：可以睇同導航，唔可以新增、修改或刪除。','Viewer link: you can view and navigate, but cannot add, edit or delete.') : ct('編輯連結：可以修改行程、購物同記帳，連結管理只限主人。','Editor link: you can edit the itinerary, shopping and expenses. Link management is owner-only.') }}</div>
       </div>
+     </div>
     </div>
     <div v-if="coedit.conflict" class="modal-backdrop" style="z-index:120">
       <div class="ios-modal-container p-5 space-y-3">
-        <div class="font-bold text-lg">有人啱啱改咗，冇覆蓋到</div>
-        <p class="text-sm text-gray-600">雲端已係版本 {{ coedit.conflict.version }}，最後由 {{ coedit.conflict.updated_by || '其他人' }} 修改。你今次修改未儲存。</p>
-        <button class="btn-ios-primary w-full" @click="resolveConflictReload">載入最新版（放棄我今次修改）</button>
-        <button class="btn-ios-cancel w-full" @click="resolveConflictKeep">保留我嘅版本並覆蓋雲端</button>
+        <div class="font-bold text-lg">{{ ct('有人啱啱改咗，冇覆蓋到','Someone just edited — nothing was overwritten') }}</div>
+        <p class="text-sm text-gray-600">{{ ct('雲端已係版本 '+coedit.conflict.version+'，最後由 '+coeditDisplayName(coedit.conflict.updated_by || '其他人')+' 修改。你今次修改未儲存。','The cloud copy is now version '+coedit.conflict.version+', last edited by '+coeditDisplayName(coedit.conflict.updated_by || 'someone else')+'. Your changes have not been saved.') }}</p>
+        <button class="btn-ios-primary w-full" @click="resolveConflictReload">{{ ct('載入最新版（放棄我今次修改）','Load latest (discard my changes)') }}</button>
+        <button class="btn-ios-cancel w-full" @click="resolveConflictKeep">{{ ct('保留我嘅版本並覆蓋雲端','Keep my version and overwrite cloud') }}</button>
       </div>
     </div>
     </main>
@@ -1764,16 +1768,31 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.09-test-coedit');
+        const appVersion = ref('v16.10-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
-        const coedit = reactive({status:'loading',message:'檢查邀請連結…',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
+        const coedit = reactive({status:'loading',message:'',messageKey:'loading',messageDetail:'',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
         const coeditPanelOpen = ref(false); const newLinkName = ref(''); const newLinkUrl = ref('');
         const coeditToken = (()=>{ const h=new URLSearchParams(location.hash.slice(1)).get('token'); if(h){localStorage.setItem('coedit_token',h);return h;} return localStorage.getItem('coedit_token')||''; })();
         const isViewer = () => coedit.role==='viewer';
-        function guardEdit(){ if(isViewer()){ showToast('只睇連結，唔可以修改'); return false; } return true; }
+        const ct = (zh,en) => lang.value==='zh' ? zh : en;
+        const coeditRoleLabel = (role) => role==='owner' ? ct('主人','Owner') : role==='editor' ? ct('可編輯','Editor') : ct('只睇','Viewer');
+        const coeditDisplayName = (name) => String(name||'').replace(/\s*\((owner|editor|viewer)\)\s*$/i,'');
+        const coeditAuditLabel = (a) => {
+            const actor = coeditDisplayName(a.actor_name); const action = String(a.action||'');
+            if(action==='save') return ct(actor+' 儲存咗修改', actor+' saved changes');
+            let m = action.match(/^create_(owner|editor|viewer):(.*)$/);
+            if(m) return ct(actor+' 建立咗'+coeditRoleLabel(m[1])+'連結：'+m[2], actor+' created a '+coeditRoleLabel(m[1])+' link: '+m[2]);
+            m = action.match(/^revoke:(.*)$/);
+            if(m) return ct(actor+' 停用咗連結：'+m[1], actor+' revoked link: '+m[1]);
+            return ct(actor+' 有一項紀錄', actor+' made a change');
+        };
+        const coeditMessageText = () => coedit.messageKey==='no-link' ? ct('請用主人／編輯／只睇邀請連結入嚟。冇連結改唔到。','Open this page with an owner, editor or viewer invite link. Without a link you cannot edit.')
+            : coedit.messageKey==='setup' ? ct('未連到共編後台（'+coedit.messageDetail+'）：請先喺 Supabase run 最新共編修復 SQL，或者連結已停用。','Could not reach the co-editing backend ('+coedit.messageDetail+'). Run the latest co-editing fix SQL in Supabase, or check whether the link was revoked.')
+            : ct('檢查邀請連結…','Checking invite link…');
+        function guardEdit(){ if(isViewer()){ showToast(ct('只睇連結，唔可以修改','Viewer link — editing is not allowed')); return false; } return true; }
         const sha256Hex = async (text)=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
-        const copyText = async (text)=>{ try{await navigator.clipboard.writeText(text); showToast('已複製連結');}catch{prompt('複製連結',text);} };
+        const copyText = async (text)=>{ try{await navigator.clipboard.writeText(text); showToast(ct('已複製連結','Link copied'));}catch{prompt(ct('複製連結','Copy link'),text);} };
 
         const isInitialized = ref(false);
         const notification = ref(null);
@@ -2259,9 +2278,8 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
 
         const navPillLabel = computed(() => {
             if (pillDisplayMode.value === 'identity') {
-                if (coedit.status !== 'ready') return '共編未連接';
-                const role = coedit.role==='owner'?'主人':coedit.role==='editor'?'可編輯':'只睇';
-                return `${role} · ${coedit.name}`;
+                if (coedit.status !== 'ready') return ct('共編未連接','Co-edit offline');
+                return `${coeditRoleLabel(coedit.role)} · ${coeditDisplayName(coedit.name)}`;
             }
             if (!settings.navAddress) return `${weather.temp}°`;
             if (pillDisplayMode.value === 'weather') return `${weather.temp}°`;
@@ -3040,47 +3058,47 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         }
         async function initApp() {
             syncState.value = 'loading';
-            if(!coeditToken){ coedit.status='no-link'; coedit.message='請用主人／編輯／只睇邀請連結入嚟。冇連結改唔到。'; syncState.value='error'; return; }
+            if(!coeditToken){ coedit.status='no-link'; coedit.messageKey='no-link'; syncState.value='error'; return; }
             const { data, error } = await supabaseClient.rpc('dev_coedit_get', { p_token: coeditToken });
-            if(error){ console.error(error); coedit.status='setup'; coedit.message='未連到共編後台（'+(error.message||error.code||'unknown')+'）：請先喺 Supabase run 最新 coedit 修復 SQL，或者連結已停用。'; syncState.value='error'; return; }
+            if(error){ console.error(error); coedit.status='setup'; coedit.messageKey='setup'; coedit.messageDetail=error.message||error.code||'unknown'; syncState.value='error'; return; }
             coedit.role=data.role; coedit.name=data.name; coedit.version=data.version; coedit.updatedBy=data.updated_by||'';
             coedit.links=data.links||[]; coedit.audit=data.audit||[]; tripId.value=data.trip_id;
             applyCoeditContent(data.content);
             coedit.status='ready'; syncState.value='synced'; isInitialized.value=true;
         }
-        async function reloadCoedit(){ coedit.conflict=null; await initApp(); showToast('已載入最新版'); }
+        async function reloadCoedit(){ coedit.conflict=null; await initApp(); showToast(ct('已載入最新版','Latest version loaded')); }
         async function createCoeditLink(role){
             if(role==='owner'){
-                if(!confirm('備份主人連結有完整主人權限，只可以畀自己保管。建立後請即刻抄低／存入密碼管理器，唔好同朋友連結放埋一齊。繼續？')) return;
-                if(!newLinkName.value.trim()) newLinkName.value='備份主人';
-            } else if(!newLinkName.value.trim()){ alert('入朋友名先'); return; }
+                if(!confirm(ct('備份主人連結有完整主人權限，只可以畀自己保管。建立後請即刻抄低／存入密碼管理器，唔好同朋友連結放埋一齊。繼續？','A backup owner link has full owner access and must be kept only by you. Save it in a password manager right away and do not store it with friend links. Continue?'))) return;
+                if(!newLinkName.value.trim()) newLinkName.value=ct('備份主人','Backup owner');
+            } else if(!newLinkName.value.trim()){ alert(ct('入朋友名先','Enter a friend name first')); return; }
             const raw = [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
             const hash = await sha256Hex(raw);
             const { error } = await supabaseClient.rpc('dev_coedit_create_link',{p_token:coeditToken,p_role:role,p_name:newLinkName.value.trim(),p_new_token_hash:hash});
-            if(error){ alert(role==='owner' && /invalid_role/.test(error.message||'') ? '備份主人連結未啟用：請先喺 Supabase run 最新 coedit SQL 更新，再試。' : '建立失敗：'+error.message); return; }
+            if(error){ alert(role==='owner' && /invalid_role/.test(error.message||'') ? ct('備份主人連結未啟用：請先喺 Supabase run 最新共編 SQL 更新，再試。','Backup owner links are not enabled yet. Run the latest co-editing SQL update in Supabase, then try again.') : ct('建立失敗：','Could not create link: ')+error.message); return; }
             newLinkUrl.value = location.origin+location.pathname+'#token='+raw;
             newLinkName.value=''; await initApp();
         }
         async function revokeCoeditLink(link){
-            if(!confirm('停用 '+link.name+' 條連結？')) return;
+            if(!confirm(ct('停用 '+coeditDisplayName(link.name)+' 條連結？','Revoke the link for '+coeditDisplayName(link.name)+'?'))) return;
             const { error } = await supabaseClient.rpc('dev_coedit_revoke_link',{p_token:coeditToken,p_link_id:link.id});
-            if(error){ alert('停用失敗：'+error.message); return; }
-            await initApp(); showToast('已停用連結');
+            if(error){ alert(ct('停用失敗：','Could not revoke link: ')+error.message); return; }
+            await initApp(); showToast(ct('已停用連結','Link revoked'));
         }
         async function resolveConflictReload(){ coedit.pendingPayload=null; await reloadCoedit(); }
         async function resolveConflictKeep(){
             const payload=coedit.pendingPayload; const ver=coedit.conflict.version; coedit.conflict=null;
             const { data, error } = await supabaseClient.rpc('dev_coedit_save',{p_token:coeditToken,p_expected_version:ver,p_content:payload});
-            if(error || !data?.ok){ alert('仍然撞版本，請重新載入再改'); await initApp(); return; }
-            coedit.version=data.version; coedit.updatedBy=data.updated_by; coedit.pendingPayload=null; syncState.value='synced'; showToast('已保留你嘅版本');
+            if(error || !data?.ok){ alert(ct('仍然撞版本，請重新載入再改','Still conflicting — reload and edit again')); await initApp(); return; }
+            coedit.version=data.version; coedit.updatedBy=data.updated_by; coedit.pendingPayload=null; syncState.value='synced'; showToast(ct('已保留你嘅版本','Your version was kept'));
         }
         async function saveAll() {
             if(!isInitialized.value) return false;
-            if(coedit.role==='viewer'){ showToast('只睇連結，唔可以修改'); syncState.value='synced'; return false; }
+            if(coedit.role==='viewer'){ showToast(ct('只睇連結，唔可以修改','Viewer link — editing is not allowed')); syncState.value='synced'; return false; }
             syncState.value='saving';
             const payload={settings,itinerary,preTripNotes:preTripNotes.value,shoppingList:shoppingList.value,expenses:expenses.value,infoList:infoList.value,flights,members:members.value};
             const { data, error } = await supabaseClient.rpc('dev_coedit_save',{p_token:coeditToken,p_expected_version:coedit.version,p_content:payload});
-            if(error){ console.error(error); syncState.value='error'; showToast('同步失敗，資料未儲存'); return false; }
+            if(error){ console.error(error); syncState.value='error'; showToast(ct('同步失敗，資料未儲存','Sync failed — changes not saved')); return false; }
             if(data.conflict){ coedit.conflict=data; coedit.pendingPayload=JSON.parse(JSON.stringify(payload)); syncState.value='error'; return false; }
             coedit.version=data.version; coedit.updatedBy=data.updated_by; syncState.value='synced'; return true;
         }
@@ -3245,7 +3263,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
         return {
             introVisible, introFading, introProgress, introText, introStep,
             swipeContainer, swipeContentVisual, visualSwipeStyle, bounceClass,
-            coedit, coeditPanelOpen, newLinkName, newLinkUrl, reloadCoedit, createCoeditLink, revokeCoeditLink, resolveConflictReload, resolveConflictKeep, copyText, appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
+            coedit, coeditPanelOpen, ct, coeditRoleLabel, coeditDisplayName, coeditAuditLabel, coeditMessageText, newLinkName, newLinkUrl, reloadCoedit, createCoeditLink, revokeCoeditLink, resolveConflictReload, resolveConflictKeep, copyText, appVersion, currentTab, syncState, syncStatusText, lang, t, toggleLang, showToast, notification,
             settings, editingSettings, saveSettings, cancelSettings, headerDateRange, 
             dayList, getDayHeader, itinerary, preTripNotes, shoppingList, expenses, totalExpense, expensesBreakdown, infoList,
             currentFlightView, isFlightMinimized, displayedFlight, openFlightModal, flightModalOpen, newFlight, saveFlight, syncModalToView,
