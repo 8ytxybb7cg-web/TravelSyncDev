@@ -418,8 +418,8 @@
     }
 
   
-    .coedit-backdrop{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box}
-    .coedit-panel{width:100%;max-width:560px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,20,25,.97);color:#fff;border-radius:20px;padding:0 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px;box-sizing:border-box}
+    .coedit-backdrop{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box;touch-action:none}
+    .coedit-panel{width:100%;max-width:560px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;background:rgba(20,20,25,.97);color:#fff;border-radius:20px;padding:0 14px calc(env(safe-area-inset-bottom) + 28px);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px;box-sizing:border-box}
     .coedit-panel-head{position:sticky;top:0;z-index:1;background:rgba(20,20,25,.97);padding:14px 0 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
     .coedit-panel button{background:#fff;color:#111;border-radius:999px;padding:6px 12px;font-weight:700;margin:2px;flex:none}
     .coedit-panel button:disabled{opacity:.4}
@@ -1255,6 +1255,7 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
        </div>
 
 
+    </main>
     <div v-if="coeditPanelOpen" class="coedit-backdrop" @click.self="coeditPanelOpen=false">
      <div class="coedit-panel" role="dialog" aria-modal="true">
       <div class="coedit-panel-head">
@@ -1267,8 +1268,8 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
         <div v-if="coedit.role==='owner'" class="mt-2 space-y-2">
           <div class="flex gap-1 flex-wrap"><input v-model="newLinkName" :placeholder="ct('朋友名（備份主人可留空）','Friend name (optional for backup owner)')" class="flex-1 min-w-[140px] rounded px-2 py-1 text-black">
           <button @click="createCoeditLink('editor')">{{ ct('新編輯連結','New editor link') }}</button><button @click="createCoeditLink('viewer')">{{ ct('新只睇連結','New viewer link') }}</button><button @click="createCoeditLink('owner')">{{ ct('備份主人連結','Backup owner link') }}</button></div>
-          <div class="opacity-80">{{ ct('備份主人連結同主人一樣有完整權限，只畀自己，抄低／存入密碼管理器，唔好同朋友連結放埋一齊。主連結唔見咗就用備份入嚟，再停用唔見嗰條。','A backup owner link has full owner access. Keep it only for yourself, save it in a password manager, and do not store it with friend links. If the main link is lost, sign in with the backup and revoke the lost link.') }}</div>
-          <div class="opacity-80">{{ ct('朋友唔見咗連結：撳「重發連結」會出新連結（同名同權限），舊連結即時停用。原本條連結搵唔返，因為系統只存加密指紋，唔存原連結。','If a friend lost their link, tap Reissue link to create a new one with the same name and role; the old link stops working immediately. The original link cannot be retrieved because only its encrypted fingerprint is stored.') }}</div>
+          <div class="opacity-80">{{ ct('備份主人＝完整權限，只畀自己保管。','Backup owner = full access; keep it private.') }}</div>
+          <div class="opacity-80">{{ ct('朋友唔見連結：撳「重發連結」出新連結，舊嘅即時停用。','Lost link? Reissue creates a new one and revokes the old.') }}</div>
           <div v-if="newLinkUrl" class="break-all bg-white/10 rounded p-2"><div class="font-bold mb-1">{{ newLinkLabel || ct('新連結（只顯示一次，請即刻複製）','New link (shown once — copy it now)') }}</div>{{ newLinkUrl }}<button @click="copyText(newLinkUrl)">{{ ct('複製','Copy') }}</button></div>
           <div v-for="l in coedit.links" :key="l.id" class="flex justify-between items-center gap-2">
             <span>{{ coeditDisplayName(l.name) }} · {{ coeditRoleLabel(l.role) }}<span v-if="l.is_self"> · {{ ct('而家用緊','Current link') }}</span><span v-if="l.revoked"> · {{ ct('已停用','Revoked') }}</span></span>
@@ -1288,7 +1289,6 @@ top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-gray-300 group-hover
         <button class="btn-ios-cancel w-full" @click="resolveConflictKeep">{{ ct('保留我嘅版本並覆蓋雲端','Keep my version and overwrite cloud') }}</button>
       </div>
     </div>
-    </main>
 
     <nav class="fixed bottom-6 left-0 right-0 z-50 px-4 pointer-events-none">
             <div class="iphone-dock pointer-events-auto">
@@ -1769,7 +1769,7 @@ focus:bg-white border border-transparent focus:border-blue-200 transition-all" p
     createApp({
       setup() {
         // --- 1. App State & Core Config ---
-        const appVersion = ref('v16.11-test-coedit');
+        const appVersion = ref('v16.12-test-coedit');
         const currentTab = ref('首頁');
         const syncState = ref('loading');
         const coedit = reactive({status:'loading',message:'',messageKey:'loading',messageDetail:'',role:'',name:'',version:0,updatedBy:'',links:[],audit:[],conflict:null,pendingPayload:null});
